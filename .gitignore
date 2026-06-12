@@ -6,10 +6,7 @@ build/
 .kotlin
 
 ### IntelliJ IDEA ###
-.idea/modules.xml
-.idea/jarRepositories.xml
-.idea/compiler.xml
-.idea/libraries/
+.idea/
 *.iws
 *.iml
 *.ipr
@@ -29,21 +26,14 @@ bin/
 !**/src/main/**/bin/
 !**/src/test/**/bin/
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-
 ### VS Code ###
 .vscode/
 
 ### Mac OS ###
 .DS_Store!
 data/
-!/midrange-scraper*.log
-!/bad-dates.txt
-!/listinfo.mv.db
-!/midrange-scraper.jar
-!/ms-config.properties
+/midrange-scraper*.log
+/bad-dates.txt
+/listinfo.mv.db
+/midrange-scraper.jar
+/ms-config.properties
