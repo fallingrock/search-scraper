@@ -1,0 +1,20 @@
+services:
+  meilisearch:
+    image: getmeili/meilisearch:latest
+    container_name: meilisearch
+    ports:
+      - "7700:7700"
+    environment:
+      - MEILI_IMPORT_SNAPSHOT=snapshots/data.ms.snapshot
+      - MEILI_IGNORE_SNAPSHOT_IF_DB_EXISTS=true
+      - MEILI_NO_ANALYTICS=true
+      - MEILI_IGNORE_MISSING_SNAPSHOT=true
+    env_file:
+      - .env
+    volumes:
+      - ~/meilisearch-data:/meili_data
+    restart: unless-stopped
+    healthcheck:
+      test: set -o pipefail;curl -fsS http://localhost:7700/health | grep -q '{"status":"available"}'
+      retries: 3
+      timeout: 5s

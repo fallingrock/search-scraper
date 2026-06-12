@@ -37,3 +37,4 @@ data/
 /listinfo.mv.db
 /midrange-scraper.jar
 /ms-config.properties
+/docker/.env
