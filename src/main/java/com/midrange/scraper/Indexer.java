@@ -73,9 +73,10 @@ abstract class Indexer {
 
     public abstract void execute();
 
-    public void setTestMode(boolean testMode) {
+    public void setTestMode() {
         log.atInfo().log("Test mode enabled");
-        this.testMode = testMode;
+
+        testMode = true;
     }
 
     private Index getListIndex() {
@@ -90,7 +91,7 @@ abstract class Indexer {
     }
 
     protected final boolean isIndexable(Path dir) {
-        return Files.exists(dir.resolve(Constants.LIST_SENTINAL_FILE));
+        return Files.exists(dir.resolve(Constants.LIST_SENTINEL_FILE));
     }
 
     private static JSONObject convertPage(Page page) {
@@ -110,7 +111,7 @@ abstract class Indexer {
 
     protected static boolean isIndexableMonthDir(Path monthPath) {
         var m = MONTH_DIR_EXP.matcher(monthPath.getFileName().toString());
-        return m.find() && Files.exists(monthPath.resolve(Constants.MONTH_SENTINAL_FILE));
+        return m.find() && Files.exists(monthPath.resolve(Constants.MONTH_SENTINEL_FILE));
     }
 
     private static final Pattern EXCLUDE_SUBJECT_PATTERN = Pattern.compile(".*\\*{3,}\\s+ADMIN:.*");
@@ -204,6 +205,11 @@ abstract class Indexer {
      * @param pages to index
      */
     protected void indexPages(List<Page> pages) {
+        if (pages.isEmpty()) {
+            log.atInfo().log("No pages to index");
+            return;
+        }
+
         var lastPage = pages.getLast();
 
         var items = pages.stream()
@@ -236,7 +242,13 @@ abstract class Indexer {
 
         var stats = client.getStats();
 
-        int fragmentation = (int) (100 - ((stats.getUsedDatabaseSize() * 100) / stats.getDatabaseSize()));
+        long databaseSize = stats.getDatabaseSize();
+        if (databaseSize == 0) {
+            log.atDebug().log("Skipping compaction because database size is 0");
+            return;
+        }
+
+        int fragmentation = (int) (100 - ((stats.getUsedDatabaseSize() * 100) / databaseSize));
         if (fragmentation > 30) {
             log.atInfo().log("Database fragmentation is {}%", fragmentation);
             Arrays.stream(client.getIndexes().getResults())

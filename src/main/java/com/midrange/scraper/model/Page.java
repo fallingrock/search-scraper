@@ -6,7 +6,8 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.regex.Pattern;
 
-public record Page(String url, String subject, String body, String author, LocalDateTime dateTime)
+public record Page(@NonNull String url, @NonNull String subject, @NonNull String body, @NonNull String author,
+                   @NonNull LocalDateTime dateTime)
         implements Comparable<Page> {
     private static final Pattern URL_EXP = Pattern.compile("(.+)/(\\d{6})/msg(\\d{5})\\.html");
     private static final int LIST_GROUP = 1;

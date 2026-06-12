@@ -48,7 +48,9 @@ public class IndexerCli {
             default -> throw new ParameterException("Command not specified");
         };
 
-        indexer.setTestMode(testMode);
+        if (testMode) {
+            indexer.setTestMode();
+        }
 
         var start = Instant.now();
         indexer.execute();
