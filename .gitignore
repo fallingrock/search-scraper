@@ -32,7 +32,7 @@ bin/
 ### Mac OS ###
 .DS_Store!
 data/
-/midrange-scraper*.log
+*.log
 /bad-dates.txt
 /listinfo.mv.db
 /midrange-scraper.jar
