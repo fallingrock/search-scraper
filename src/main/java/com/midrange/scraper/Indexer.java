@@ -1,0 +1,249 @@
+package com.midrange.scraper;
+
+import com.meilisearch.sdk.Client;
+import com.meilisearch.sdk.Config;
+import com.meilisearch.sdk.Index;
+import com.meilisearch.sdk.exceptions.MeilisearchTimeoutException;
+import com.meilisearch.sdk.model.CancelTasksQuery;
+import com.meilisearch.sdk.model.TaskInfo;
+import com.meilisearch.sdk.model.TaskStatus;
+import com.meilisearch.sdk.model.TasksQuery;
+import com.midrange.scraper.model.Constants;
+import com.midrange.scraper.model.Fields;
+import com.midrange.scraper.model.Page;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Properties;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+
+@Getter(AccessLevel.PROTECTED)
+@Slf4j
+abstract class Indexer {
+    private boolean testMode;
+
+    private final Path rootDir;
+
+    private final Client client;
+    private final PageParser pageParser;
+
+    @Getter(value = AccessLevel.PROTECTED, lazy = true)
+    private final Index index = getListIndex();
+
+    private final Properties msProperties = new Properties();
+    private final String baseUrl;
+
+    private final PersistenceManager persistenceManager = new PersistenceManager();
+
+    @SneakyThrows
+    protected Indexer() {
+
+        log.atInfo().log("Loading configuration");
+        try (var is = Files.newInputStream(Path.of("ms-config.properties"))) {
+            msProperties.load(is);
+        }
+
+        Config config = new Config(msProperties.getProperty("search_url"),
+                msProperties.getProperty("admin_key"));
+
+        client = new Client(config);
+
+        if (!client.isHealthy()) {
+            throw new HostHealthException("Client is unhealthy");
+        }
+
+        baseUrl = msProperties.getProperty("base_url");
+
+        rootDir = Path.of(msProperties.getProperty("start_dir"));
+        pageParser = new PageParser(rootDir);
+    }
+
+    public abstract void execute();
+
+    public void setTestMode(boolean testMode) {
+        log.atInfo().log("Test mode enabled");
+        this.testMode = testMode;
+    }
+
+    private Index getListIndex() {
+        assert client != null;
+        return client.getIndex(Constants.INDEX_ID);
+    }
+
+    protected void shutdown() {
+        log.atInfo().log("Shutting down indexer");
+
+        persistenceManager.shutdown();
+    }
+
+    protected final boolean isIndexable(Path dir) {
+        return Files.exists(dir.resolve(Constants.LIST_SENTINAL_FILE));
+    }
+
+    private static JSONObject convertPage(Page page) {
+        return new JSONObject().put(Fields.ID, page.key())
+                               .put(Fields.SUBJECT, page.subject())
+                               .put(Fields.LISTNAME, page.listname())
+                               .put(Fields.URL, page.url())
+                               .put(Fields.AUTHOR, page.author())
+                               .put(Fields.DATETIME, page.dateTime())
+                               .put(Fields.SEQUENCE, page.sequence())
+                               .put(Fields.BODY, page.body());
+    }
+
+    protected static final Comparator<Path> DIRECTORY_COMPARATOR = Comparator.comparing(Path::getFileName);
+
+    private static final Pattern MONTH_DIR_EXP = Pattern.compile("^\\d{6}$");
+
+    protected static boolean isIndexableMonthDir(Path monthPath) {
+        var m = MONTH_DIR_EXP.matcher(monthPath.getFileName().toString());
+        return m.find() && Files.exists(monthPath.resolve(Constants.MONTH_SENTINAL_FILE));
+    }
+
+    private static final Pattern EXCLUDE_SUBJECT_PATTERN = Pattern.compile(".*\\*{3,}\\s+ADMIN:.*");
+
+    private static final Predicate<Page> excludePage =
+            page -> !EXCLUDE_SUBJECT_PATTERN.matcher(page.subject())
+                                            .matches();
+
+    private static final String[] OUTSTANDING_TASKS = {
+            TaskStatus.ENQUEUED.taskStatus,
+            TaskStatus.PROCESSING.taskStatus
+    };
+
+    /**
+     * Cancel all outstanding tasks
+     */
+    protected final void cancelTasks() {
+        var query = new TasksQuery().setStatuses(OUTSTANDING_TASKS);
+        var tasks = client.getTasks(query);
+        var count = tasks.getTotal();
+
+        if (count > 0) {
+            log.atInfo().log("Canceling {} tasks", count);
+
+            var cancelTasksQuery = new CancelTasksQuery().setStatuses(OUTSTANDING_TASKS);
+            waitForTask(client.cancelTasks(cancelTasksQuery));
+            log.atInfo().log("Outstanding tasks cancelled");
+        } else {
+            log.atInfo().log("No outstanding tasks to cancel");
+        }
+    }
+
+    /**
+     * Wait for the specified task to complete
+     *
+     * @param taskInfo task information from API
+     */
+    protected final void waitForTask(TaskInfo taskInfo) {
+        var continueWaiting = new AtomicBoolean(true);
+        while (continueWaiting.get()) {
+            try {
+                client.waitForTask(taskInfo.getTaskUid());
+                continueWaiting.set(false);
+            } catch (MeilisearchTimeoutException e) {
+                log.atTrace().log(e.toString());
+                sleep(0);
+            }
+        }
+    }
+
+    /**
+     * Wait for all tasks to complete
+     */
+    protected final void waitForTasks() {
+        var lastCount = new AtomicInteger(-1);
+
+        while (lastCount.get() != 0) {
+            var query = new TasksQuery().setStatuses(OUTSTANDING_TASKS);
+            var tasks = client.getTasks(query);
+            var currentCount = tasks.getTotal();
+
+            if (currentCount == 0) {
+                return;
+            }
+
+            if (currentCount > 0 && currentCount != lastCount.get()) {
+                log.atInfo().log("Waiting for {} tasks to complete", currentCount);
+                lastCount.set(currentCount);
+            }
+
+            sleep(currentCount);
+        }
+    }
+
+    /**
+     * Sleep for a specific number of ms
+     *
+     * @param msToSleep ms to sleep, 1000 (1s) if zero
+     */
+    private static void sleep(int msToSleep) {
+        try {
+            TimeUnit.MILLISECONDS.sleep(Math.max(msToSleep, 1000));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
+     * Index a list of pages
+     *
+     * @param pages to index
+     */
+    protected void indexPages(List<Page> pages) {
+        var lastPage = pages.getLast();
+
+        var items = pages.stream()
+                         .filter(excludePage)
+                         .map(Indexer::convertPage)
+                         .toList();
+
+        if (items.isEmpty()) {
+            log.atInfo().log("No pages to index from {}/{}", lastPage.listname(), lastPage.month());
+            return;
+        }
+
+        var documents = new JSONArray()
+                .put(items)
+                .getJSONArray(0)
+                .toString();
+
+        getIndex().addDocuments(documents);
+
+        persistenceManager.setLastMessageProcessed(lastPage);
+
+        log.atInfo().log("Added {} documents from {}/{}", items.size(), lastPage.listname(), lastPage.month());
+    }
+
+    /**
+     * Compact all indexes
+     */
+    protected final void compactIndex() {
+        var client = getClient();
+
+        var stats = client.getStats();
+
+        int fragmentation = (int) (100 - ((stats.getUsedDatabaseSize() * 100) / stats.getDatabaseSize()));
+        if (fragmentation > 30) {
+            log.atInfo().log("Database fragmentation is {}%", fragmentation);
+            Arrays.stream(client.getIndexes().getResults())
+                  .forEach(index -> {
+                      log.atInfo().log("\tCompacting index '{}'", index.getUid());
+                      waitForTask(index.compact());
+                  });
+        }
+    }
+}

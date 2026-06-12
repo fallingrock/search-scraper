@@ -1,0 +1,194 @@
+package com.midrange.scraper;
+
+import com.meilisearch.sdk.Client;
+import com.meilisearch.sdk.Index;
+import com.meilisearch.sdk.model.*;
+import com.midrange.scraper.model.ConfigurationData;
+import com.midrange.scraper.model.Constants;
+import com.midrange.scraper.model.Fields;
+import com.midrange.scraper.model.Page;
+import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+@Slf4j
+public class IndexAll extends Indexer {
+
+    private Index tempIndex;
+
+    private final AtomicInteger pageCounter = new AtomicInteger(0);
+
+    private void setupIndex() {
+        log.atInfo().log("Setting up index");
+        var client = getClient();
+
+        log.atInfo().log("Using Meilisearch version {}", client.getVersion());
+
+        cancelTasks();
+        waitForTasks();
+
+        List<Index> indexes = Arrays.asList(client.getIndexes().getResults());
+
+        indexes.stream()
+               .filter(i -> Constants.TEMP_INDEX_ID.equals(i.getUid()))
+               .findFirst()
+               .ifPresent(i -> {
+                   log.atInfo().log("Deleting {}", i.getUid());
+                   waitForTask(client.deleteIndex(i.getUid()));
+               });
+
+        log.atInfo().log("Creating new temp index");
+        waitForTask(client.createIndex(Constants.TEMP_INDEX_ID, Fields.ID));
+
+        configureIndex();
+
+        log.atInfo().log("Creating database");
+        getPersistenceManager().create();
+        log.atInfo().log("Database created");
+    }
+
+    private void configureIndex() {
+        log.atInfo().log("Configuring temp index");
+        var configData = new ConfigurationData();
+
+        var typoTolerance = new TypoTolerance()
+                .setEnabled(Boolean.FALSE);
+
+        var index = getIndex();
+
+        var settings = index.getSettings();
+
+        settings.setDictionary(configData.getDictionary())
+                .setStopWords(configData.getStopWords())
+                .setSearchableAttributes(configData.getSearchableAttributes())
+                .setSortableAttributes(configData.getSortableAttributes())
+                .setFilterableAttributes(configData.getFilterableAttributes())
+                .setDistinctAttribute(configData.getDistinctAttributes())
+                .setSynonyms(new HashMap<>(configData.getSynonyms()))
+                .setSearchCutoffMs(1500)
+                .setPagination(new Pagination(1000))
+                .setFilterableAttributesConfig(getFilterableAttributesConfig())
+                .setTypoTolerance(typoTolerance);
+
+        index.updateSettings(settings);
+        log.atInfo().log("Temp index configured");
+    }
+
+    private FilterableAttributesConfig[] getFilterableAttributesConfig() {
+        var listnameAttributesFilter = new FilterableAttributesFilter();
+        listnameAttributesFilter.setComparison(Boolean.FALSE);
+        listnameAttributesFilter.setEquality(Boolean.TRUE);
+        var listnameAttributesFeatures = new FilterableAttributesFeatures();
+        listnameAttributesFeatures.setFacetSearch(Boolean.TRUE);
+        listnameAttributesFeatures.setFilter(listnameAttributesFilter);
+
+        var listnameAttributesConfig = FilterableAttributesConfig.simple(Fields.LISTNAME);
+        listnameAttributesConfig.setFeatures(listnameAttributesFeatures);
+
+        var sequjenceAttributesFilter = new FilterableAttributesFilter();
+        sequjenceAttributesFilter.setComparison(Boolean.TRUE);
+        sequjenceAttributesFilter.setEquality(Boolean.FALSE);
+        var sequenceAttributesFeatures = new FilterableAttributesFeatures();
+        sequenceAttributesFeatures.setFacetSearch(Boolean.FALSE);
+        sequenceAttributesFeatures.setFilter(sequjenceAttributesFilter);
+
+        var timestampAttributesConfig = FilterableAttributesConfig.simple(Fields.SEQUENCE);
+        timestampAttributesConfig.setFeatures(sequenceAttributesFeatures);
+
+        return new FilterableAttributesConfig[]{listnameAttributesConfig,
+                timestampAttributesConfig};
+    }
+
+    @Override
+    protected Index getIndex() {
+        if (tempIndex == null) {
+            tempIndex = getClient().getIndex(Constants.TEMP_INDEX_ID);
+        }
+
+        return tempIndex;
+    }
+
+    @SneakyThrows
+    public void execute() {
+        setupIndex();
+
+        try (var paths = Files.list(getRootDir())) {
+            paths.filter(Files::isDirectory)
+                 .filter(this::isIndexable)
+                 .sorted(DIRECTORY_COMPARATOR)
+                 .forEach(this::processMonths);
+        }
+
+        completeIndexing();
+
+        shutdown();
+    }
+
+    private void completeIndexing() {
+        log.atInfo().log("Total pages indexed {}", pageCounter.get());
+
+        if (isTestMode()) {
+            log.atInfo().log("Test mode, exiting early");
+            return;
+        }
+
+        Client client = getClient();
+
+        waitForTasks();
+
+        log.atInfo().log("Deleting old index main index");
+        waitForTask(client.deleteIndex(Constants.INDEX_ID));
+
+        log.atInfo().log("Swapping temporary index to main index");
+        SwapIndexesParams swapParms = new SwapIndexesParams()
+                .setIndexes(new String[]{Constants.TEMP_INDEX_ID, Constants.INDEX_ID})
+                .setRename(true);
+
+        waitForTask(client.swapIndexes(new SwapIndexesParams[]{swapParms}));
+
+        compactIndex();
+
+        log.atInfo().log("Creating a snapshot");
+        waitForTask(client.createSnapshot());
+        log.atInfo().log("Snapshot created");
+
+        Stats stats = client.getStats();
+        log.atInfo().log("Database is {} mb", stats.getDatabaseSize() / (1024 * 1024));
+    }
+
+    @SneakyThrows
+    private void processMonths(Path listPath) {
+        log.atInfo().log("Processing list {}", listPath);
+        try (var months = Files.list(listPath)) {
+            months.filter(Files::isDirectory)
+                  .filter(IndexAll::isIndexableMonthDir)
+                  .sorted(DIRECTORY_COMPARATOR)
+                  .forEach(this::indexDir);
+        }
+    }
+
+    private void indexDir(Path dir) {
+        try (var itemStream = Files.list(dir)) {
+            var pages = itemStream
+                    .filter(PageParser::isMessageFile)
+                    .map(f -> getPageParser().parse(f))
+                    .sorted(Comparator.comparing(Page::messageNumber))
+                    .toList();
+
+            pageCounter.addAndGet(pages.size());
+            if (!isTestMode()) {
+                indexPages(pages);
+            }
+        } catch (Exception e) {
+            cancelTasks();
+            throw new IndexingException(e);
+        }
+    }
+}
