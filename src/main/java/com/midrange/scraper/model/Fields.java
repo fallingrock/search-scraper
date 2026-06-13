@@ -13,4 +13,5 @@ public final class Fields {
     public static final String URL = "url";
     public static final String SUBJECT = "subject";
     public static final String SEQUENCE = "sequence";
+    public static final String YEAR = "year";
 }

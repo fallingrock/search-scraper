@@ -23,6 +23,10 @@ public record Page(@NonNull String url, @NonNull String subject, @NonNull String
         }
     }
 
+    public int year() {
+        return Integer.parseInt(group(MONTH_GROUP).substring(0, 4));
+    }
+
     public String listname() {
         return group(LIST_GROUP);
     }

@@ -5,5 +5,5 @@ remoteFile="meilisearch-data/snapshots/$filename"
 remoteUser="ubuntu@search.midrange.com"
 
 cd ~/meilisearch-data/snapshots
-ssh $remoteUser "chmod u+w $remoteFile"
+ssh $remoteUser "rm -f $remoteFile"
 scp -o Compression=no $filename $remoteUser:$remoteFile

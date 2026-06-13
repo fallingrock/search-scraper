@@ -9,7 +9,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -28,15 +27,15 @@ class PageScraperTest {
     @Test
     @DisplayName("basicParse")
     void testBasicParse() {
-        String pathName = "midrange-l/202601/msg00001.html";
+        var pathName = "midrange-l/202601/msg00001.html";
 
-        Path filePath = BASE_DIR.resolve(pathName);
+        var filePath = BASE_DIR.resolve(pathName);
 
         AtomicReference<Page> pageHolder = new AtomicReference<>();
 
         assertDoesNotThrow(() -> pageHolder.set(pageParser.parse(filePath)));
 
-        Page page = pageHolder.get();
+        var page = pageHolder.get();
 
         assertEquals("midrange-l", page.listname());
         assertEquals(202601, page.month());
@@ -48,17 +47,17 @@ class PageScraperTest {
     @Test
     @DisplayName("testMultiple")
     void testMultiple() {
-        Path directory = BASE_DIR.resolve("midrange-l/202601");
+        var directory = BASE_DIR.resolve("midrange-l/202601");
 
         AtomicReference<Page> pageHolder = new AtomicReference<>();
 
-        try (Stream<Path> files = Files.list(directory)) {
+        try (var files = Files.list(directory)) {
 
             files.filter(PageParser::isMessageFile)
                  .forEach(path -> {
                      assertDoesNotThrow(() -> pageHolder.set(pageParser.parse(path)));
 
-                     Page page = pageHolder.get();
+                     var page = pageHolder.get();
 
                      assertEquals("midrange-l", page.listname());
                      assertEquals(202601, page.month());

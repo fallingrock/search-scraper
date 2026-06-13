@@ -1,6 +1,5 @@
 package com.midrange.scraper;
 
-import com.meilisearch.sdk.Client;
 import com.meilisearch.sdk.Index;
 import com.meilisearch.sdk.model.*;
 import com.midrange.scraper.model.ConfigurationData;
@@ -15,7 +14,6 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Slf4j
@@ -34,15 +32,13 @@ public class IndexAll extends Indexer {
         cancelTasks();
         waitForTasks();
 
-        List<Index> indexes = Arrays.asList(client.getIndexes().getResults());
-
-        indexes.stream()
-               .filter(i -> Constants.TEMP_INDEX_ID.equals(i.getUid()))
-               .findFirst()
-               .ifPresent(i -> {
-                   log.atInfo().log("Deleting {}", i.getUid());
-                   waitForTask(client.deleteIndex(i.getUid()));
-               });
+        Arrays.stream(client.getIndexes().getResults())
+              .filter(i -> Constants.TEMP_INDEX_ID.equals(i.getUid()))
+              .findFirst()
+              .ifPresent(i -> {
+                  log.atInfo().log("Deleting {}", i.getUid());
+                  waitForTask(client.deleteIndex(i.getUid()));
+              });
 
         log.atInfo().log("Creating new temp index");
         waitForTask(client.createIndex(Constants.TEMP_INDEX_ID, Fields.ID));
@@ -88,22 +84,29 @@ public class IndexAll extends Indexer {
         var listnameAttributesFeatures = new FilterableAttributesFeatures();
         listnameAttributesFeatures.setFacetSearch(Boolean.TRUE);
         listnameAttributesFeatures.setFilter(listnameAttributesFilter);
-
         var listnameAttributesConfig = FilterableAttributesConfig.simple(Fields.LISTNAME);
         listnameAttributesConfig.setFeatures(listnameAttributesFeatures);
 
-        var sequjenceAttributesFilter = new FilterableAttributesFilter();
-        sequjenceAttributesFilter.setComparison(Boolean.TRUE);
-        sequjenceAttributesFilter.setEquality(Boolean.FALSE);
+        var sequenceAttributesFilter = new FilterableAttributesFilter();
+        sequenceAttributesFilter.setComparison(Boolean.TRUE);
+        sequenceAttributesFilter.setEquality(Boolean.FALSE);
         var sequenceAttributesFeatures = new FilterableAttributesFeatures();
         sequenceAttributesFeatures.setFacetSearch(Boolean.FALSE);
-        sequenceAttributesFeatures.setFilter(sequjenceAttributesFilter);
-
+        sequenceAttributesFeatures.setFilter(sequenceAttributesFilter);
         var timestampAttributesConfig = FilterableAttributesConfig.simple(Fields.SEQUENCE);
         timestampAttributesConfig.setFeatures(sequenceAttributesFeatures);
 
+        var yearAttributesFilter = new FilterableAttributesFilter();
+        yearAttributesFilter.setComparison(Boolean.TRUE);
+        yearAttributesFilter.setEquality(Boolean.FALSE);
+        var yearAttributesFeatures = new FilterableAttributesFeatures();
+        yearAttributesFeatures.setFacetSearch(Boolean.TRUE);
+        yearAttributesFeatures.setFilter(yearAttributesFilter);
+        var yearAttributesConfig = FilterableAttributesConfig.simple(Fields.YEAR);
+        yearAttributesConfig.setFeatures(yearAttributesFeatures);
+
         return new FilterableAttributesConfig[]{listnameAttributesConfig,
-                timestampAttributesConfig};
+                timestampAttributesConfig, yearAttributesConfig};
     }
 
     @Override
@@ -139,7 +142,7 @@ public class IndexAll extends Indexer {
             return;
         }
 
-        Client client = getClient();
+        var client = getClient();
 
         waitForTasks();
 
@@ -147,7 +150,7 @@ public class IndexAll extends Indexer {
         waitForTask(client.deleteIndex(Constants.INDEX_ID));
 
         log.atInfo().log("Swapping temporary index to main index");
-        SwapIndexesParams swapParms = new SwapIndexesParams()
+        var swapParms = new SwapIndexesParams()
                 .setIndexes(new String[]{Constants.TEMP_INDEX_ID, Constants.INDEX_ID})
                 .setRename(true);
 
@@ -159,7 +162,7 @@ public class IndexAll extends Indexer {
         waitForTask(client.createSnapshot());
         log.atInfo().log("Snapshot created");
 
-        Stats stats = client.getStats();
+        var stats = client.getStats();
         log.atInfo().log("Database is {} mb", stats.getDatabaseSize() / (1024 * 1024));
     }
 

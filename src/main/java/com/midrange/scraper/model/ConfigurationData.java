@@ -88,7 +88,7 @@ public final class ConfigurationData {
     private final String[] sortableAttributes = {Fields.DATETIME, Fields.SEQUENCE};
 
     @Getter
-    private final String[] filterableAttributes = {Fields.LISTNAME, Fields.ID};
+    private final String[] filterableAttributes = {Fields.LISTNAME, Fields.ID, Fields.YEAR};
 
     @Getter
     private final String distinctAttributes = Fields.ID;

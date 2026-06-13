@@ -56,7 +56,7 @@ abstract class Indexer {
             msProperties.load(is);
         }
 
-        Config config = new Config(msProperties.getProperty("search_url"),
+        var config = new Config(msProperties.getProperty("search_url"),
                 msProperties.getProperty("admin_key"));
 
         client = new Client(config);
@@ -102,6 +102,7 @@ abstract class Indexer {
                                .put(Fields.AUTHOR, page.author())
                                .put(Fields.DATETIME, page.dateTime())
                                .put(Fields.SEQUENCE, page.sequence())
+                               .put(Fields.YEAR, page.year())
                                .put(Fields.BODY, page.body());
     }
 
