@@ -1,5 +1,6 @@
 package com.midrange.scraper;
 
+import com.midrange.scraper.model.Constants;
 import com.midrange.scraper.model.Page;
 import com.rometools.rome.feed.synd.SyndEntry;
 import com.rometools.rome.io.SyndFeedInput;
@@ -34,7 +35,7 @@ public class IndexNew extends Indexer {
 
     @SneakyThrows
     private void processList(Path path) {
-        var rssFile = path.resolve("maillist.rss");
+        var rssFile = path.resolve(Constants.RSS_FILENAME);
         if (Files.exists(rssFile)) {
             var input = new SyndFeedInput();
             var feed = input.build(new XmlReader(rssFile.toFile()));
