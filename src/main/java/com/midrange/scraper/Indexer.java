@@ -241,22 +241,28 @@ abstract class Indexer {
     protected final void compactIndex() {
         var client = getClient();
 
-        var stats = client.getStats();
-
-        long databaseSize = stats.getDatabaseSize();
-        if (databaseSize == 0) {
-            log.atDebug().log("Skipping compaction because database size is 0");
-            return;
-        }
-
-        int fragmentation = (int) (100 - ((stats.getUsedDatabaseSize() * 100) / databaseSize));
-        if (fragmentation > 30) {
+        var fragmentation = getFragmentation();
+        if (fragmentation > Constants.MAX_FRAGMENTATION) {
             log.atInfo().log("Database fragmentation is {}%", fragmentation);
             Arrays.stream(client.getIndexes().getResults())
                   .forEach(index -> {
                       log.atInfo().log("\tCompacting index '{}'", index.getUid());
                       waitForTask(index.compact());
                   });
+            var newFragmentation = getFragmentation();
+            log.atInfo().log("Database fragmentation is now {}%", newFragmentation);
         }
+    }
+
+    protected int getFragmentation() {
+        var stats = getClient().getStats();
+
+        var databaseSize = stats.getDatabaseSize();
+        if (databaseSize == 0) {
+            log.atWarn().log("Database size is 0, fragmentation is 0");
+            return 0;
+        }
+
+        return (int) (100 - ((stats.getUsedDatabaseSize() * 100) / databaseSize));
     }
 }

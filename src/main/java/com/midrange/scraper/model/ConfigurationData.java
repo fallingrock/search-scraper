@@ -64,9 +64,6 @@ public final class ConfigurationData {
     private String[] dictionary;
 
     private final List<String> dictionaryList = new ArrayList<>(List.of(
-            "IBM i",
-            "System i",
-            "AS/400",
             "C++",
             "C#",
             "QSYS2",
@@ -75,9 +72,6 @@ public final class ConfigurationData {
             "%editc",
             "%edit",
             "DB2",
-            "S/36",
-            "S/38",
-            "S/34",
             "PUB400"
     ));
 
@@ -131,7 +125,12 @@ public final class ConfigurationData {
             "to",
             "was",
             "will",
-            "with"
+            "with",
+            "unsub",
+            "unsubscribe",
+            "majordomo",
+            "mailman",
+            "midrange.com"
     };
 
     private static Map<String, String[]> releaseGenerator(int major, int minor) {

@@ -43,6 +43,10 @@ java {
     withSourcesJar()
 }
 
+tasks.withType(Javadoc).configureEach {
+    options.addStringOption('Xdoclint:none', '-quiet')
+}
+
 jar {
     archiveFileName = '../../midrange-scraper.jar'
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
