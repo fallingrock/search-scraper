@@ -20,6 +20,8 @@ import org.json.JSONObject;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -84,7 +86,7 @@ abstract class Indexer {
         return client.getIndex(Constants.INDEX_ID);
     }
 
-    protected void shutdown() {
+    public void shutdown() {
         log.atInfo().log("Shutting down indexer");
 
         persistenceManager.shutdown();
@@ -112,32 +114,37 @@ abstract class Indexer {
 
     protected static boolean isIndexableMonthDir(Path monthPath) {
         var m = MONTH_DIR_EXP.matcher(monthPath.getFileName().toString());
-        return m.find() && Files.exists(monthPath.resolve(Constants.MONTH_SENTINEL_FILE));
+
+        return m.matches() && Files.exists(monthPath.resolve(Constants.MONTH_SENTINEL_FILE));
     }
 
-    private static final Pattern EXCLUDE_SUBJECT_PATTERN = Pattern.compile(".*\\*{3,}\\s+ADMIN:.*");
+    private static final String EXCLUDE_SUBJECT_EXPR = ".*(?:\\*{3,}\\s*ADMIN:|privacy statement|list guidelines).*";
+
+    private static final Pattern EXCLUDE_SUBJECT_PATTERN = Pattern.compile(EXCLUDE_SUBJECT_EXPR,
+            Pattern.CASE_INSENSITIVE);
 
     private static final Predicate<Page> excludePage =
             page -> !EXCLUDE_SUBJECT_PATTERN.matcher(page.subject())
                                             .matches();
 
-    private static final String[] OUTSTANDING_TASKS = {
-            TaskStatus.ENQUEUED.taskStatus,
-            TaskStatus.PROCESSING.taskStatus
-    };
+    private static final List<TaskStatus> OUTSTANDING_TASKS = List.of(TaskStatus.ENQUEUED, TaskStatus.PROCESSING);
+
+    private static final String[] OUTSTANDING_TASK_NAMES = OUTSTANDING_TASKS.stream()
+                                                                            .map(TaskStatus::toString)
+                                                                            .toArray(String[]::new);
 
     /**
      * Cancel all outstanding tasks
      */
     protected final void cancelTasks() {
-        var query = new TasksQuery().setStatuses(OUTSTANDING_TASKS);
+        var query = new TasksQuery().setStatuses(OUTSTANDING_TASK_NAMES);
         var tasks = client.getTasks(query);
         var count = tasks.getTotal();
 
         if (count > 0) {
             log.atInfo().log("Canceling {} tasks", count);
 
-            var cancelTasksQuery = new CancelTasksQuery().setStatuses(OUTSTANDING_TASKS);
+            var cancelTasksQuery = new CancelTasksQuery().setStatuses(OUTSTANDING_TASK_NAMES);
             waitForTask(client.cancelTasks(cancelTasksQuery));
             log.atInfo().log("Outstanding tasks cancelled");
         } else {
@@ -154,11 +161,15 @@ abstract class Indexer {
         var continueWaiting = new AtomicBoolean(true);
         while (continueWaiting.get()) {
             try {
-                client.waitForTask(taskInfo.getTaskUid());
-                continueWaiting.set(false);
+                var ta = client.getTask(taskInfo.getTaskUid());
+                if (OUTSTANDING_TASKS.contains(ta.getStatus())) {
+                    sleep(ONE_SECOND);
+                } else {
+                    continueWaiting.set(false);
+                }
             } catch (MeilisearchTimeoutException e) {
                 log.atTrace().log(e.toString());
-                sleep(0);
+                sleep(ONE_SECOND);
             }
         }
     }
@@ -170,7 +181,7 @@ abstract class Indexer {
         var lastCount = new AtomicInteger(-1);
 
         while (lastCount.get() != 0) {
-            var query = new TasksQuery().setStatuses(OUTSTANDING_TASKS);
+            var query = new TasksQuery().setStatuses(OUTSTANDING_TASK_NAMES);
             var tasks = client.getTasks(query);
             var currentCount = tasks.getTotal();
 
@@ -194,11 +205,13 @@ abstract class Indexer {
      */
     private static void sleep(int msToSleep) {
         try {
-            TimeUnit.MILLISECONDS.sleep(Math.max(msToSleep, 1000));
+            TimeUnit.MILLISECONDS.sleep(Math.max(msToSleep, ONE_SECOND));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
     }
+
+    private static final int ONE_SECOND = 1000;
 
     /**
      * Index a list of pages
@@ -243,6 +256,7 @@ abstract class Indexer {
 
         var fragmentation = getFragmentation();
         if (fragmentation > Constants.MAX_FRAGMENTATION) {
+            Instant start = Instant.now();
             log.atInfo().log("Database fragmentation is {}%", fragmentation);
             Arrays.stream(client.getIndexes().getResults())
                   .forEach(index -> {
@@ -250,7 +264,10 @@ abstract class Indexer {
                       waitForTask(index.compact());
                   });
             var newFragmentation = getFragmentation();
-            log.atInfo().log("Database fragmentation is now {}%", newFragmentation);
+            Instant end = Instant.now();
+            Duration duration = Duration.between(start, end);
+            log.atInfo().log("Database fragmentation is now {}%, compacted in {} min, {} sec",
+                    newFragmentation, duration.toMinutesPart(), duration.toSecondsPart());
         }
     }
 

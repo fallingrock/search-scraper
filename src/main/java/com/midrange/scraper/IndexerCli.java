@@ -54,6 +54,7 @@ public class IndexerCli {
 
         var start = Instant.now();
         indexer.execute();
+        indexer.shutdown();
         var end = Instant.now();
 
         Duration duration = Duration.between(start, end);

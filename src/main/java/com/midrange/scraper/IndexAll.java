@@ -11,6 +11,8 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -122,6 +124,7 @@ public class IndexAll extends Indexer {
     public void execute() {
         setupIndex();
 
+        var start = Instant.now();
         try (var paths = Files.list(getRootDir())) {
             paths.filter(Files::isDirectory)
                  .filter(this::isIndexable)
@@ -129,14 +132,18 @@ public class IndexAll extends Indexer {
                  .forEach(this::processMonths);
         }
 
-        completeIndexing();
+        waitForTasks();
 
-        shutdown();
+        var end = Instant.now();
+        var duration = Duration.between(start, end);
+
+        log.atInfo().log("{} pages indexed in {} min, {} sec", pageCounter.get(),
+                duration.toMinutesPart(), duration.toSecondsPart());
+
+        completeIndexing();
     }
 
     private void completeIndexing() {
-        log.atInfo().log("Total pages indexed {}", pageCounter.get());
-
         if (isTestMode()) {
             log.atInfo().log("Test mode, exiting early");
             return;
@@ -158,12 +165,22 @@ public class IndexAll extends Indexer {
 
         compactIndex();
 
-        log.atInfo().log("Creating a snapshot");
-        waitForTask(client.createSnapshot());
-        log.atInfo().log("Snapshot created");
+        snapshot();
 
         var stats = client.getStats();
         log.atInfo().log("Database is {} mb", stats.getDatabaseSize() / (1024 * 1024));
+    }
+
+    private void snapshot() {
+        var client = getClient();
+
+        log.atInfo().log("Creating a snapshot");
+        var start = Instant.now();
+        waitForTask(client.createSnapshot());
+        var end = Instant.now();
+
+        var duration = Duration.between(start, end);
+        log.atInfo().log("Snapshot created in {} min, {} sec", duration.toMinutesPart(), duration.toSecondsPart());
     }
 
     @SneakyThrows

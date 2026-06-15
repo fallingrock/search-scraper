@@ -29,8 +29,6 @@ public class IndexNew extends Indexer {
         if (pageCount.get() > 0) {
             compactIndex();
         }
-
-        shutdown();
     }
 
     @SneakyThrows
