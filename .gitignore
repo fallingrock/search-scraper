@@ -34,7 +34,8 @@ bin/
 data/
 *.log
 /bad-dates.txt
-/listinfo.mv.db
+/listinfo.mv.*
 /midrange-scraper.jar
 /ms-config.properties
 /docker/.env
+/logs/

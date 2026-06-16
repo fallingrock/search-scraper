@@ -2,10 +2,7 @@ package com.midrange.scraper;
 
 import com.meilisearch.sdk.Index;
 import com.meilisearch.sdk.model.*;
-import com.midrange.scraper.model.ConfigurationData;
-import com.midrange.scraper.model.Constants;
-import com.midrange.scraper.model.Fields;
-import com.midrange.scraper.model.Page;
+import com.midrange.scraper.model.*;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 
@@ -24,6 +21,13 @@ public class IndexAll extends Indexer {
     private Index tempIndex;
 
     private final AtomicInteger pageCounter = new AtomicInteger(0);
+
+    @SuppressWarnings("unused")
+    private final CommandAll commandAll;
+
+    public IndexAll(CommandAll commandAll) {
+        this.commandAll = commandAll;
+    }
 
     private void setupIndex() {
         log.atInfo().log("Setting up index");

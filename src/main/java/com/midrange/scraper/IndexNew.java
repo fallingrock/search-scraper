@@ -1,5 +1,6 @@
 package com.midrange.scraper;
 
+import com.midrange.scraper.model.CommandNew;
 import com.midrange.scraper.model.Constants;
 import com.midrange.scraper.model.Page;
 import com.rometools.rome.feed.synd.SyndEntry;
@@ -18,9 +19,19 @@ public class IndexNew extends Indexer {
 
     private final AtomicInteger pageCount = new AtomicInteger(0);
 
+    private final CommandNew commandNew;
+
+    public IndexNew(CommandNew commandNew) {
+        this.commandNew = commandNew;
+    }
+
     @Override
     @SneakyThrows
     public void execute() {
+        if (commandNew.isClean()) {
+            getPersistenceManager().cleanDatabase();
+        }
+
         try (var paths = Files.list(getRootDir())) {
             paths.filter(this::isIndexable)
                  .forEach(this::processList);

@@ -4,10 +4,12 @@
     <import class="ch.qos.logback.core.rolling.RollingFileAppender"/>
     <import class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy"/>
 
+    <property name="LOG_DIR" value="logs"/>
+
     <appender name="FILE" class="RollingFileAppender">
-        <file>midrange-scraper.log</file>
+        <file>${LOG_DIR}/midrange-scraper.log</file>
         <rollingPolicy class="TimeBasedRollingPolicy">
-            <fileNamePattern>midrange-scraper-%d{yyyy-MM-dd}.log</fileNamePattern>
+            <fileNamePattern>${LOG_DIR}/midrange-scraper-%d{yyyy-MM-dd}.log</fileNamePattern>
             <maxHistory>5</maxHistory>
             <cleanHistoryOnStart>true</cleanHistoryOnStart>
         </rollingPolicy>

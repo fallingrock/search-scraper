@@ -96,6 +96,14 @@ public class PersistenceManager {
     }
 
     @SneakyThrows
+    public void cleanDatabase() {
+        log.atInfo().log("Cleaning database");
+        try (var stmt = connection.createStatement()) {
+            stmt.execute("TRUNCATE TABLE SCRAPE_DATA");
+        }
+    }
+
+    @SneakyThrows
     public void shutdown() {
         log.atInfo().log("Shutting down DB");
         if (updateLastMessageProcessed != null) {
