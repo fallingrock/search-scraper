@@ -123,7 +123,7 @@ abstract class Indexer {
     private static final Pattern EXCLUDE_SUBJECT_PATTERN = Pattern.compile(EXCLUDE_SUBJECT_EXPR,
             Pattern.CASE_INSENSITIVE);
 
-    private static final Predicate<Page> excludePage =
+    protected static final Predicate<Page> excludePage =
             page -> !EXCLUDE_SUBJECT_PATTERN.matcher(page.subject())
                                             .matches();
 
@@ -227,7 +227,7 @@ abstract class Indexer {
         var lastPage = pages.getLast();
 
         var items = pages.stream()
-                         .filter(excludePage)
+                         .sorted(Comparator.comparing(Page::messageNumber))
                          .map(Indexer::convertPage)
                          .toList();
 

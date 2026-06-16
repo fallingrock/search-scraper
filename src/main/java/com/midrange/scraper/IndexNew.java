@@ -21,6 +21,10 @@ public class IndexNew extends Indexer {
 
     private final CommandNew commandNew;
 
+    private final PersistenceManager persistenceManager = getPersistenceManager();
+
+    private final PageParser pageParser = getPageParser();
+
     public IndexNew(CommandNew commandNew) {
         this.commandNew = commandNew;
     }
@@ -29,11 +33,12 @@ public class IndexNew extends Indexer {
     @SneakyThrows
     public void execute() {
         if (commandNew.isClean()) {
-            getPersistenceManager().cleanDatabase();
+            persistenceManager.cleanDatabase();
         }
 
         try (var paths = Files.list(getRootDir())) {
             paths.filter(this::isIndexable)
+                 .sorted(DIRECTORY_COMPARATOR)
                  .forEach(this::processList);
         }
 
@@ -51,22 +56,25 @@ public class IndexNew extends Indexer {
             var pages = feed.getEntries()
                             .stream()
                             .map(this::processRssEntry)
+                            .filter(excludePage)
                             .sorted(Comparator.comparing(Page::messageNumber))
                             .filter(this::pageNotIndexed)
                             .toList();
 
-            if (!pages.isEmpty()) {
-                log.atInfo().log("Indexing {} pages from {}", pages.size(), path);
-                pageCount.addAndGet(pages.size());
-                indexPages(pages);
-            } else {
-                log.atInfo().log("No pages in {} to index", path);
+            if (pages.isEmpty()) {
+                log.atInfo().log("No pages to index in {}", path);
+                return;
             }
+
+            int pagesCount = pages.size();
+            log.atInfo().log("Indexing {} pages from {}", pagesCount, path);
+            pageCount.addAndGet(pagesCount);
+            indexPages(pages);
         }
     }
 
     private boolean pageNotIndexed(Page page) {
-        var lastPage = getPersistenceManager().getLastMessageProcessed(page.listname());
+        var lastPage = persistenceManager.getLastMessageProcessed(page.listname());
 
         return !(page.month() < lastPage.month() || page.messageNumber() <= lastPage.messageNumber());
     }
@@ -75,6 +83,6 @@ public class IndexNew extends Indexer {
         var link = l.getLink();
         var relativePath = link.substring(getBaseUrl().length() + 1);
         var pagePath = getRootDir().resolve(relativePath);
-        return getPageParser().parse(pagePath);
+        return pageParser.parse(pagePath);
     }
 }

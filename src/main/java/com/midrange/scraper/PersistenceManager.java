@@ -7,6 +7,9 @@ import lombok.Cleanup;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Slf4j
 public class PersistenceManager {
     private static final String H2_DB_URL = "jdbc:h2:./listinfo;DB_CLOSE_ON_EXIT=FALSE";
@@ -38,6 +41,27 @@ public class PersistenceManager {
             stmt.execute(CREATE_TABLE_SQL);
         }
         log.atInfo().log("DB Created");
+    }
+
+    private static final String GET_LAST_MESSAGES = """
+            SELECT listname,last_month,last_message
+            FROM SCRAPE_DATA
+            """;
+
+    public List<LastMessageProcessed> getLastMessagesProcessed() {
+        List<LastMessageProcessed> lastMessageProcessed = new ArrayList<>();
+
+        try (var stmt = connection.createStatement()) {
+            @Cleanup var rs = stmt.executeQuery(GET_LAST_MESSAGES);
+
+            while (rs.next()) {
+                lastMessageProcessed.add(new LastMessageProcessed(rs.getString(1), rs.getInt(2), rs.getInt(3)));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+
+        return lastMessageProcessed;
     }
 
     private static final String GET_LAST_MESSAGE = """

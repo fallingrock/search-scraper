@@ -22,7 +22,7 @@ public class IndexAll extends Indexer {
 
     private final AtomicInteger pageCounter = new AtomicInteger(0);
 
-    @SuppressWarnings("unused")
+    @SuppressWarnings({"unused", "FieldCanBeLocal"})
     private final CommandAll commandAll;
 
     public IndexAll(CommandAll commandAll) {
@@ -203,12 +203,17 @@ public class IndexAll extends Indexer {
             var pages = itemStream
                     .filter(PageParser::isMessageFile)
                     .map(f -> getPageParser().parse(f))
+                    .filter(excludePage)
                     .sorted(Comparator.comparing(Page::messageNumber))
                     .toList();
 
-            pageCounter.addAndGet(pages.size());
-            if (!isTestMode()) {
-                indexPages(pages);
+            if (!pages.isEmpty()) {
+                pageCounter.addAndGet(pages.size());
+                if (!isTestMode()) {
+                    indexPages(pages);
+                }
+            } else {
+                log.atInfo().log("No pages to index in {}", dir);
             }
         } catch (Exception e) {
             cancelTasks();

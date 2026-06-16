@@ -7,6 +7,7 @@ import com.beust.jcommander.ParameterException;
 import com.midrange.scraper.model.CommandAll;
 import com.midrange.scraper.model.CommandMain;
 import com.midrange.scraper.model.CommandNew;
+import com.midrange.scraper.model.CommandShow;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 
@@ -19,6 +20,7 @@ import java.time.Instant;
 public class IndexerCli {
     private static final String COMMAND_ALL = "all";
     private static final String COMMAND_NEW = "new";
+    private static final String COMMAND_SHOW = "show";
 
     private static final File LOCK_FILE = new File("indexer.lock");
 
@@ -35,11 +37,13 @@ public class IndexerCli {
             var commandMain = new CommandMain();
             var commandNew = new CommandNew();
             var commandAll = new CommandAll();
+            var commandShow = new CommandShow();
 
             JCommander commander = JCommander.newBuilder()
                                              .addObject(commandMain)
                                              .addCommand(COMMAND_NEW, commandNew)
                                              .addCommand(COMMAND_ALL, commandAll)
+                                             .addCommand(COMMAND_SHOW, commandShow)
                                              .build();
             commander.parse(args);
 
@@ -60,6 +64,7 @@ public class IndexerCli {
             var indexer = switch (command) {
                 case COMMAND_ALL -> new IndexAll(commandAll);
                 case COMMAND_NEW -> new IndexNew(commandNew);
+                case COMMAND_SHOW -> new IndexerShow(commandShow);
                 default -> throw new ParameterException("Command not specified");
             };
 
