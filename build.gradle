@@ -4,6 +4,9 @@ plugins {
     id 'io.freefair.lombok' version '9.5.0'
 }
 
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
 group = 'com.midrange.scraper'
 version = '1.0-SNAPSHOT'
 
@@ -56,9 +59,16 @@ jar {
 
     manifest {
         attributes(
-                'Main-Class': 'com.midrange.scraper.IndexerCli'
+                'Main-Class': 'com.midrange.scraper.IndexerCli',
+                'Implementation-Version': getBuildTimestamp()
         )
     }
+}
+
+static def getBuildTimestamp() {
+    def current = LocalDateTime.now()
+    def formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
+    return current.format(formatter)
 }
 
 test {

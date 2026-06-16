@@ -12,9 +12,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.net.URL;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.jar.Attributes;
+import java.util.jar.Manifest;
 
 @Slf4j
 public class IndexerCli {
@@ -25,6 +29,21 @@ public class IndexerCli {
     private static final File LOCK_FILE = new File("indexer.lock");
 
     static void main(String... args) {
+
+        String applicationVersion = "unknown";
+
+        ClassLoader cl = IndexerCli.class.getClassLoader();
+        try {
+            URL url = cl.getResource("META-INF/MANIFEST.MF");
+            assert url != null;
+            Manifest manifest = new Manifest(url.openStream());
+            Attributes version = manifest.getMainAttributes();
+            applicationVersion = version.getValue("Implementation-Version");
+        } catch (IOException E) {
+            // nothing
+        }
+        log.atInfo().log("{} build {}", IndexerCli.class.toString(), applicationVersion);
+
         try (var file = new RandomAccessFile(LOCK_FILE, "rw");
              var channel = file.getChannel();
              var lock = channel.tryLock()) {
@@ -47,7 +66,9 @@ public class IndexerCli {
                                              .build();
             commander.parse(args);
 
-            if (commandMain.isHelp()) {
+            var command = commander.getParsedCommand();
+
+            if (command == null || commandMain.isHelp()) {
                 var builder = new StringBuilder();
                 commander.usage(builder);
                 log.atError().log(builder.toString());
@@ -58,8 +79,6 @@ public class IndexerCli {
                 Logger rootLogger = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
                 rootLogger.setLevel(Level.TRACE);
             }
-
-            var command = commander.getParsedCommand();
 
             var indexer = switch (command) {
                 case COMMAND_ALL -> new IndexAll(commandAll);
