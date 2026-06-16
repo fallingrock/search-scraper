@@ -66,7 +66,7 @@ public class IndexNew extends Indexer {
                 return;
             }
 
-            int pagesCount = pages.size();
+            var pagesCount = pages.size();
             log.atInfo().log("Indexing {} pages from {}", pagesCount, path);
             pageCount.addAndGet(pagesCount);
             indexPages(pages);

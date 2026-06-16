@@ -256,7 +256,7 @@ abstract class Indexer {
 
         var fragmentation = getFragmentation();
         if (fragmentation > Constants.MAX_FRAGMENTATION) {
-            Instant start = Instant.now();
+            var start = Instant.now();
             log.atInfo().log("Database fragmentation is {}%", fragmentation);
             Arrays.stream(client.getIndexes().getResults())
                   .forEach(index -> {
@@ -264,8 +264,8 @@ abstract class Indexer {
                       waitForTask(index.compact());
                   });
             var newFragmentation = getFragmentation();
-            Instant end = Instant.now();
-            Duration duration = Duration.between(start, end);
+            var end = Instant.now();
+            var duration = Duration.between(start, end);
             log.atInfo().log("Database fragmentation is now {}%, compacted in {} min, {} sec",
                     newFragmentation, duration.toMinutesPart(), duration.toSecondsPart());
         }

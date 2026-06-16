@@ -17,7 +17,6 @@ import java.io.RandomAccessFile;
 import java.net.URL;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 
 @Slf4j
@@ -30,14 +29,14 @@ public class IndexerCli {
 
     static void main(String... args) {
 
-        String applicationVersion = "unknown";
+        var applicationVersion = "unknown";
 
-        ClassLoader cl = IndexerCli.class.getClassLoader();
+        var cl = IndexerCli.class.getClassLoader();
         try {
             URL url = cl.getResource("META-INF/MANIFEST.MF");
             assert url != null;
-            Manifest manifest = new Manifest(url.openStream());
-            Attributes version = manifest.getMainAttributes();
+            var manifest = new Manifest(url.openStream());
+            var version = manifest.getMainAttributes();
             applicationVersion = version.getValue("Implementation-Version");
         } catch (IOException E) {
             // nothing
@@ -58,25 +57,29 @@ public class IndexerCli {
             var commandAll = new CommandAll();
             var commandShow = new CommandShow();
 
-            JCommander commander = JCommander.newBuilder()
-                                             .addObject(commandMain)
-                                             .addCommand(COMMAND_NEW, commandNew)
-                                             .addCommand(COMMAND_ALL, commandAll)
-                                             .addCommand(COMMAND_SHOW, commandShow)
-                                             .build();
+            var commander = JCommander.newBuilder()
+                                      .addObject(commandMain)
+                                      .addCommand(COMMAND_NEW, commandNew)
+                                      .addCommand(COMMAND_ALL, commandAll)
+                                      .addCommand(COMMAND_SHOW, commandShow)
+                                      .build();
             commander.parse(args);
 
             var command = commander.getParsedCommand();
 
-            if (command == null || commandMain.isHelp()) {
-                var builder = new StringBuilder();
-                commander.usage(builder);
-                log.atError().log(builder.toString());
+            if (commandMain.isHelp()) {
+                commander.usage();
                 System.exit(0);
             }
 
+            if (command == null) {
+                log.atError().log("Command not specified");
+                commander.usage();
+                System.exit(1);
+            }
+
             if (commandMain.isVerbose()) {
-                Logger rootLogger = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
+                var rootLogger = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
                 rootLogger.setLevel(Level.TRACE);
             }
 
@@ -102,9 +105,7 @@ public class IndexerCli {
                     duration.toMinutesPart(), duration.toSecondsPart());
         } catch (ParameterException e) {
             log.atError().log(e.getMessage());
-            var builder = new StringBuilder();
-            e.getJCommander().usage(builder);
-            log.atError().log(builder.toString());
+            e.getJCommander().usage();
             System.exit(1);
         } catch (Exception e) {
             log.atError().log(e.getMessage(), e);
