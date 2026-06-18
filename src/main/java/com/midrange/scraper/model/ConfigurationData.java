@@ -37,7 +37,7 @@ public final class ConfigurationData {
         synonyms.putAll(synonymGenerator(ARCH_64_NAMES));
         synonyms.putAll(synonymGenerator(ARCH_32_NAMES));
 
-        Map<String, String[]> releases = new HashMap<>();
+        var releases = new HashMap<String, String[]>();
         releases.putAll(releaseGenerator(1, 1, 3));
         releases.putAll(releaseGenerator(2, 1, 3));
         releases.putAll(releaseGenerator(3, 1, 2));
@@ -147,7 +147,7 @@ public final class ConfigurationData {
     }
 
     private static Map<String, String[]> releaseGenerator(int major, int minorFrom, int minorTo) {
-        Map<String, String[]> releases = new HashMap<>();
+        var releases = new HashMap<String, String[]>();
         IntStream.rangeClosed(minorFrom, minorTo)
                  .mapToObj(minor -> releaseGenerator(major, minor)).forEach(releases::putAll);
 

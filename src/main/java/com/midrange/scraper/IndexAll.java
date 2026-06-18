@@ -6,10 +6,9 @@ import com.midrange.scraper.model.*;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -30,6 +29,9 @@ public class IndexAll extends Indexer {
     }
 
     private void setupIndex() {
+        DateParser.getInstance()
+                  .deleteBadDateFile();
+
         log.atInfo().log("Setting up index");
         var client = getClient();
 
@@ -128,21 +130,19 @@ public class IndexAll extends Indexer {
     public void execute() {
         setupIndex();
 
-        var start = Instant.now();
-        try (var paths = Files.list(getRootDir())) {
-            paths.filter(Files::isDirectory)
-                 .filter(this::isIndexable)
-                 .sorted(DIRECTORY_COMPARATOR)
-                 .forEach(this::processMonths);
-        }
+        runTimedFunction("Process months", () -> {
+            try (var paths = Files.list(getRootDir())) {
+                paths.filter(Files::isDirectory)
+                     .filter(this::isIndexable)
+                     .sorted(DIRECTORY_COMPARATOR)
+                     .forEach(this::processMonths);
+                waitForTasks();
+            } catch (IOException e) {
+                throw new IndexingException(e);
+            }
+        });
 
-        waitForTasks();
-
-        var end = Instant.now();
-        var duration = Duration.between(start, end);
-
-        log.atInfo().log("{} pages indexed in {} min, {} sec", pageCounter.get(),
-                duration.toMinutesPart(), duration.toSecondsPart());
+        log.atInfo().log("{} pages indexed", pageCounter.get());
 
         completeIndexing();
     }
@@ -179,12 +179,7 @@ public class IndexAll extends Indexer {
         var client = getClient();
 
         log.atInfo().log("Creating a snapshot");
-        var start = Instant.now();
-        waitForTask(client.createSnapshot());
-        var end = Instant.now();
-
-        var duration = Duration.between(start, end);
-        log.atInfo().log("Snapshot created in {} min, {} sec", duration.toMinutesPart(), duration.toSecondsPart());
+        runTimedFunction("Snapshot", () -> waitForTask(client.createSnapshot()));
     }
 
     @SneakyThrows

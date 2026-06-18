@@ -90,6 +90,7 @@ public class PageParser {
     }
 
     private static LocalDateTime parseDate(String date) {
-        return DateParser.parseDate(date);
+        return DateParser.getInstance()
+                         .parseDate(date);
     }
 }

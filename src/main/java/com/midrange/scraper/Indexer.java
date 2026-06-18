@@ -256,18 +256,17 @@ abstract class Indexer {
 
         var fragmentation = getFragmentation();
         if (fragmentation > Constants.MAX_FRAGMENTATION) {
-            var start = Instant.now();
+//            var start = Instant.now();
             log.atInfo().log("Database fragmentation is {}%", fragmentation);
-            Arrays.stream(client.getIndexes().getResults())
-                  .forEach(index -> {
-                      log.atInfo().log("\tCompacting index '{}'", index.getUid());
-                      waitForTask(index.compact());
-                  });
-            var newFragmentation = getFragmentation();
-            var end = Instant.now();
-            var duration = Duration.between(start, end);
-            log.atInfo().log("Database fragmentation is now {}%, compacted in {} min, {} sec",
-                    newFragmentation, duration.toMinutesPart(), duration.toSecondsPart());
+            //noinspection CodeBlock2Expr
+            runTimedFunction("Compacting indexes", () -> {
+                Arrays.stream(client.getIndexes().getResults())
+                      .forEach(index -> {
+                          log.atInfo().log("\tCompacting index '{}'", index.getUid());
+                          waitForTask(index.compact());
+                      });
+            });
+            log.atInfo().log("Database fragmentation is now {}%", getFragmentation());
         }
     }
 
@@ -281,5 +280,14 @@ abstract class Indexer {
         }
 
         return (int) (100 - ((stats.getUsedDatabaseSize() * 100) / databaseSize));
+    }
+
+    protected void runTimedFunction(String name, Runnable function) {
+        var start = Instant.now();
+        function.run();
+        var end = Instant.now();
+        var duration = Duration.between(start, end);
+        log.atInfo().log("{} executed in {} min, {} sec", name, duration.toMinutesPart(),
+                duration.toSecondsPart());
     }
 }

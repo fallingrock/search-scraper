@@ -17,6 +17,7 @@ import java.io.RandomAccessFile;
 import java.net.URL;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.jar.Manifest;
 
 @Slf4j
@@ -37,7 +38,8 @@ public class IndexerCli {
             assert url != null;
             var manifest = new Manifest(url.openStream());
             var version = manifest.getMainAttributes();
-            applicationVersion = version.getValue("Implementation-Version");
+            applicationVersion = Optional.ofNullable(version.getValue("Implementation-Version"))
+                                         .orElse("not jarred");
         } catch (IOException E) {
             // nothing
         }

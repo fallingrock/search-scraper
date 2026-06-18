@@ -18,7 +18,21 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 
 @Slf4j
-public class DateParser {
+public final class DateParser {
+
+    private DateParser() {
+        // nothing
+    }
+
+    private static DateParser dateParser;
+
+    public static DateParser getInstance() {
+        if (dateParser == null) {
+            dateParser = new DateParser();
+        }
+
+        return dateParser;
+    }
 
     public static final LocalDateTime INVALID_DATE = LocalDateTime.ofEpochSecond(0, 0, ZoneOffset.UTC);
 
@@ -49,6 +63,16 @@ public class DateParser {
 
     private static final Path BAD_DATE_FILE = Path.of("bad-dates.txt");
 
+    public void deleteBadDateFile() {
+        log.atInfo().log("Deleting bad date file");
+
+        try {
+            Files.deleteIfExists(BAD_DATE_FILE);
+        } catch (IOException e) {
+            log.error("Failed to delete bad date file", e);
+        }
+    }
+
     static {
         buildFormatters();
 
@@ -68,20 +92,11 @@ public class DateParser {
         TZ_REPLACEMENTS.put(" (\\d{1,2}:\\d{2}) ", " $1:00 ");
         TZ_REPLACEMENTS.put(" (?:\\+|-)\\d{5,}.+", "");
         TZ_REPLACEMENTS.put("^[a-zA-Z]+,?\\s?", "");
-
-        try {
-            if (Files.exists(BAD_DATE_FILE)) {
-                log.info("File {} already exists, deleting", BAD_DATE_FILE);
-                Files.delete(BAD_DATE_FILE);
-            }
-
-            Files.createFile(BAD_DATE_FILE);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        TZ_REPLACEMENTS.put("(\\d{1,2} \\w{3} \\d{4} \\d{1,2}:\\d\\d:\\d\\d) (\\d{4})", "$1 +$2");
+//        TZ_REPLACEMENTS.put("(\\d{1,2} \\w{3} \\d{4} \\d{1,2}:\\d\\d(?:\\:\\d\\d)?)\\s?(?:am|pm)", "$1:00");
     }
 
-    public static LocalDateTime parseDate(String dateIn) {
+    public LocalDateTime parseDate(String dateIn) {
 
         var dateHolder = new AtomicReference<>(dateIn);
 
@@ -106,11 +121,15 @@ public class DateParser {
         return INVALID_DATE;
     }
 
-    private static void logInvalidDate(String dateIn) {
+    private void logInvalidDate(String dateIn) {
 
         log.atDebug().log("Invalid date format: {}", dateIn);
-
         try {
+            if (Files.notExists(BAD_DATE_FILE)) {
+                log.info("File {} does not exist, creating", BAD_DATE_FILE);
+                Files.createFile(BAD_DATE_FILE);
+            }
+
             Files.writeString(BAD_DATE_FILE, dateIn + '\n', StandardOpenOption.APPEND);
         } catch (IOException e) {
             log.atError().log("Error while writing badDateFile.txt", e);
