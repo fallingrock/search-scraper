@@ -73,6 +73,10 @@ abstract class Indexer {
         pageParser = new PageParser(rootDir);
     }
 
+    public boolean showTimings() {
+        return true;
+    }
+
     public abstract void execute();
 
     public void setTestMode() {

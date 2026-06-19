@@ -21,7 +21,6 @@ tasks.withType(JavaCompile).configureEach {
 
 dependencies {
     implementation 'com.meilisearch.sdk:meilisearch-java:0.20.1'
-    implementation 'com.ethlo.time:itu:1.14.0'
     implementation 'org.json:json:20251224'
     implementation 'com.rometools:rome:2.1.0'
     implementation 'org.jsoup:jsoup:1.17.2'
@@ -34,8 +33,6 @@ dependencies {
     // The Implementation (Logback)
     implementation 'ch.qos.logback:logback-classic:1.5.6'
     implementation "org.jcommander:jcommander:3.0"
-    implementation "com.jcraft:jsch:0.1.55"
-
 }
 
 java {
@@ -67,7 +64,7 @@ jar {
 
 static def getBuildTimestamp() {
     def current = LocalDateTime.now()
-    def formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
+    def formatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
     return current.format(formatter)
 }
 

@@ -89,7 +89,7 @@ public class IndexerCli {
                 case COMMAND_ALL -> new IndexAll(commandAll);
                 case COMMAND_NEW -> new IndexNew(commandNew);
                 case COMMAND_SHOW -> new IndexerShow(commandShow);
-                default -> throw new ParameterException("Command not specified");
+                default -> throw new ParameterException("Unknown command");
             };
 
             if (commandMain.isTestMode()) {
@@ -99,12 +99,14 @@ public class IndexerCli {
             var start = Instant.now();
             indexer.execute();
             indexer.shutdown();
-            var end = Instant.now();
 
-            Duration duration = Duration.between(start, end);
+            if (indexer.showTimings()) {
+                var end = Instant.now();
+                Duration duration = Duration.between(start, end);
 
-            log.atInfo().log("Index {} finished in {} min, {} seconds", command,
-                    duration.toMinutesPart(), duration.toSecondsPart());
+                log.atInfo().log("Index {} finished in {} min, {} seconds", command,
+                        duration.toMinutesPart(), duration.toSecondsPart());
+            }
         } catch (ParameterException e) {
             log.atError().log(e.getMessage());
             e.getJCommander().usage();
@@ -113,8 +115,9 @@ public class IndexerCli {
             log.atError().log(e.getMessage(), e);
             System.exit(100);
         } finally {
-            //noinspection ResultOfMethodCallIgnored
-            LOCK_FILE.delete();
+            if (!LOCK_FILE.delete()) {
+                log.atWarn().log("Failed to delete lock file {}", LOCK_FILE);
+            }
         }
     }
 }

@@ -22,4 +22,9 @@ public class IndexerShow extends Indexer {
         lastMessagesProcessed.forEach(l -> log.atInfo().log("{}: month {}, message {}",
                 l.list(), l.month(), l.messageNumber()));
     }
+
+    @Override
+    public boolean showTimings() {
+        return false;
+    }
 }
