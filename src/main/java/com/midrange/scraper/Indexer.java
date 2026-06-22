@@ -15,6 +15,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.jetbrains.annotations.NotNull;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -39,7 +40,9 @@ abstract class Indexer {
 
     private final Path rootDir;
 
-    private final Client client;
+    @Getter(value = AccessLevel.PROTECTED, lazy = true)
+    private final Client client = createClient();
+
     private final PageParser pageParser;
 
     @Getter(value = AccessLevel.PROTECTED, lazy = true)
@@ -58,19 +61,26 @@ abstract class Indexer {
             msProperties.load(is);
         }
 
-        var config = new Config(msProperties.getProperty("search_url"),
-                msProperties.getProperty("admin_key"));
-
-        client = new Client(config);
-
-        if (!client.isHealthy()) {
-            throw new HostHealthException("Client is unhealthy");
-        }
-
         baseUrl = msProperties.getProperty("base_url");
 
         rootDir = Path.of(msProperties.getProperty("start_dir"));
         pageParser = new PageParser(rootDir);
+    }
+
+    @NotNull
+    private Client createClient() {
+        log.atInfo().log("Creating client");
+        Client newClient;
+        @SuppressWarnings("DataFlowIssue")
+        var config = new Config(msProperties.getProperty("search_url"),
+                msProperties.getProperty("admin_key"));
+
+        newClient = new Client(config);
+
+        if (!newClient.isHealthy()) {
+            throw new HostHealthException(config.getHostUrl());
+        }
+        return newClient;
     }
 
     public boolean showTimings() {

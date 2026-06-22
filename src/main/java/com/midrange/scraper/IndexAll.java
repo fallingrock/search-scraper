@@ -32,21 +32,20 @@ public class IndexAll extends Indexer {
         DateParser.getInstance()
                   .deleteBadDateFile();
 
-        log.atInfo().log("Setting up index");
-        var client = getClient();
+        log.atInfo().log("Using Meilisearch version {}", getClient().getVersion());
 
-        log.atInfo().log("Using Meilisearch version {}", client.getVersion());
+        log.atInfo().log("Setting up index");
 
         cancelTasks();
         waitForTasks();
 
-        Arrays.stream(client.getIndexes().getResults())
+        Arrays.stream(getClient().getIndexes().getResults())
               .filter(i -> Constants.TEMP_INDEX_ID.equals(i.getUid()))
               .findFirst()
               .ifPresent(this::deleteIndex);
 
         log.atInfo().log("Creating new temp index");
-        waitForTask(client.createIndex(Constants.TEMP_INDEX_ID, Fields.ID));
+        waitForTask(getClient().createIndex(Constants.TEMP_INDEX_ID, Fields.ID));
 
         configureIndex();
 
@@ -170,10 +169,8 @@ public class IndexAll extends Indexer {
     }
 
     private void snapshot() {
-        var client = getClient();
-
         log.atInfo().log("Creating a snapshot");
-        runTimedFunction("Snapshot", () -> waitForTask(client.createSnapshot()));
+        runTimedFunction("Snapshot", () -> waitForTask(getClient().createSnapshot()));
     }
 
     @SneakyThrows
