@@ -77,6 +77,15 @@ abstract class Indexer {
         return true;
     }
 
+    protected void deleteIndex(Index index) {
+        deleteIndex(index.getUid());
+    }
+
+    protected void deleteIndex(String indexId) {
+        log.atInfo().log("Deleting index {}", indexId);
+        waitForTask(getClient().deleteIndex(indexId));
+    }
+
     public abstract void execute();
 
     public void setTestMode() {
@@ -86,8 +95,7 @@ abstract class Indexer {
     }
 
     private Index getListIndex() {
-        assert client != null;
-        return client.getIndex(Constants.INDEX_ID);
+        return getClient().getIndex(Constants.INDEX_ID);
     }
 
     public void shutdown() {
@@ -142,14 +150,14 @@ abstract class Indexer {
      */
     protected final void cancelTasks() {
         var query = new TasksQuery().setStatuses(OUTSTANDING_TASK_NAMES);
-        var tasks = client.getTasks(query);
+        var tasks = getClient().getTasks(query);
         var count = tasks.getTotal();
 
         if (count > 0) {
             log.atInfo().log("Canceling {} tasks", count);
 
             var cancelTasksQuery = new CancelTasksQuery().setStatuses(OUTSTANDING_TASK_NAMES);
-            waitForTask(client.cancelTasks(cancelTasksQuery));
+            waitForTask(getClient().cancelTasks(cancelTasksQuery));
             log.atInfo().log("Outstanding tasks cancelled");
         } else {
             log.atInfo().log("No outstanding tasks to cancel");
@@ -165,7 +173,7 @@ abstract class Indexer {
         var continueWaiting = new AtomicBoolean(true);
         while (continueWaiting.get()) {
             try {
-                var ta = client.getTask(taskInfo.getTaskUid());
+                var ta = getClient().getTask(taskInfo.getTaskUid());
                 if (OUTSTANDING_TASKS.contains(ta.getStatus())) {
                     sleep(ONE_SECOND);
                 } else {
@@ -186,7 +194,7 @@ abstract class Indexer {
 
         while (lastCount.get() != 0) {
             var query = new TasksQuery().setStatuses(OUTSTANDING_TASK_NAMES);
-            var tasks = client.getTasks(query);
+            var tasks = getClient().getTasks(query);
             var currentCount = tasks.getTotal();
 
             if (currentCount == 0) {
@@ -256,15 +264,12 @@ abstract class Indexer {
      * Compact all indexes
      */
     protected final void compactIndex() {
-        var client = getClient();
-
         var fragmentation = getFragmentation();
         if (fragmentation > Constants.MAX_FRAGMENTATION) {
-//            var start = Instant.now();
             log.atInfo().log("Database fragmentation is {}%", fragmentation);
             //noinspection CodeBlock2Expr
             runTimedFunction("Compacting indexes", () -> {
-                Arrays.stream(client.getIndexes().getResults())
+                Arrays.stream(getClient().getIndexes().getResults())
                       .forEach(index -> {
                           log.atInfo().log("\tCompacting index '{}'", index.getUid());
                           waitForTask(index.compact());

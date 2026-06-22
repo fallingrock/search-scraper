@@ -43,10 +43,7 @@ public class IndexAll extends Indexer {
         Arrays.stream(client.getIndexes().getResults())
               .filter(i -> Constants.TEMP_INDEX_ID.equals(i.getUid()))
               .findFirst()
-              .ifPresent(i -> {
-                  log.atInfo().log("Deleting {}", i.getUid());
-                  waitForTask(client.deleteIndex(i.getUid()));
-              });
+              .ifPresent(this::deleteIndex);
 
         log.atInfo().log("Creating new temp index");
         waitForTask(client.createIndex(Constants.TEMP_INDEX_ID, Fields.ID));
@@ -153,25 +150,22 @@ public class IndexAll extends Indexer {
             return;
         }
 
-        var client = getClient();
-
         waitForTasks();
 
-        log.atInfo().log("Deleting old index main index");
-        waitForTask(client.deleteIndex(Constants.INDEX_ID));
+        deleteIndex(Constants.INDEX_ID);
 
         log.atInfo().log("Swapping temporary index to main index");
         var swapParms = new SwapIndexesParams()
                 .setIndexes(new String[]{Constants.TEMP_INDEX_ID, Constants.INDEX_ID})
                 .setRename(true);
 
-        waitForTask(client.swapIndexes(new SwapIndexesParams[]{swapParms}));
+        waitForTask(getClient().swapIndexes(new SwapIndexesParams[]{swapParms}));
 
         compactIndex();
 
         snapshot();
 
-        var stats = client.getStats();
+        var stats = getClient().getStats();
         log.atInfo().log("Database is {} mb", stats.getDatabaseSize() / (1024 * 1024));
     }
 
@@ -210,7 +204,7 @@ public class IndexAll extends Indexer {
             } else {
                 log.atInfo().log("No pages to index in {}", dir);
             }
-        } catch (Exception e) {
+        } catch (IOException e) {
             cancelTasks();
             throw new IndexingException(e);
         }
