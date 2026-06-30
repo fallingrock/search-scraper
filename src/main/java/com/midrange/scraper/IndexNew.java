@@ -4,18 +4,20 @@ import com.midrange.scraper.model.CommandNew;
 import com.midrange.scraper.model.Constants;
 import com.midrange.scraper.model.Page;
 import com.rometools.rome.feed.synd.SyndEntry;
+import com.rometools.rome.feed.synd.SyndFeed;
+import com.rometools.rome.io.FeedException;
 import com.rometools.rome.io.SyndFeedInput;
 import com.rometools.rome.io.XmlReader;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Slf4j
-public class IndexNew extends Indexer {
+public class IndexNew extends AbstractIndexer {
 
     private final AtomicInteger pageCount = new AtomicInteger(0);
 
@@ -30,7 +32,7 @@ public class IndexNew extends Indexer {
     }
 
     @Override
-    @SneakyThrows
+//    @SneakyThrows
     public void execute() {
         if (commandNew.isClean()) {
             persistenceManager.cleanDatabase();
@@ -40,6 +42,8 @@ public class IndexNew extends Indexer {
             paths.filter(this::isIndexable)
                  .sorted(DIRECTORY_COMPARATOR)
                  .forEach(this::processList);
+        } catch (IOException e) {
+            throw new IndexingException(e);
         }
 
         if (pageCount.get() > 0) {
@@ -47,12 +51,18 @@ public class IndexNew extends Indexer {
         }
     }
 
-    @SneakyThrows
+    //    @SneakyThrows
     private void processList(Path path) {
         var rssFile = path.resolve(Constants.RSS_FILENAME);
         if (Files.exists(rssFile)) {
             var input = new SyndFeedInput();
-            var feed = input.build(new XmlReader(rssFile.toFile()));
+            SyndFeed feed;
+            try {
+                feed = input.build(new XmlReader(rssFile.toFile()));
+            } catch (FeedException | IOException e) {
+                throw new IndexingException(e);
+            }
+
             var pages = feed.getEntries()
                             .stream()
                             .map(this::processRssEntry)

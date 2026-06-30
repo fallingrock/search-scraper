@@ -100,7 +100,7 @@ public class IndexerCli {
             indexer.execute();
             indexer.shutdown();
 
-            if (indexer.showTimings()) {
+            if (indexer.showInfo()) {
                 var end = Instant.now();
                 Duration duration = Duration.between(start, end);
 

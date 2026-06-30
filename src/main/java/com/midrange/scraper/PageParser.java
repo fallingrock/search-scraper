@@ -1,12 +1,12 @@
 package com.midrange.scraper;
 
 import com.midrange.scraper.model.Page;
-import lombok.SneakyThrows;
 import org.jetbrains.annotations.NotNull;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -31,25 +31,28 @@ public class PageParser {
      * @param path the relative path to the file to be parsed, resolved against the basePath
      * @return a {@code Page} object containing the structured data extracted from the parsed file
      */
-    @SneakyThrows
     public Page parse(Path path) {
         var filePath = basePath.resolve(path);
 
-        var document = Jsoup.parse(filePath.toFile());
+        try {
+            var document = Jsoup.parse(filePath.toFile());
 
-        var subject = document.select("h1#msgsubject")
-                              .text();
+            var subject = document.select("h1#msgsubject")
+                                  .text();
 
-        var headers = extractHeaders(document);
+            var headers = extractHeaders(document);
 
-        var fromName = sanitizeAuthor(headers.get("from"));
-        var msgDate = parseDate(headers.get("date"));
+            var fromName = sanitizeAuthor(headers.get("from"));
+            var msgDate = parseDate(headers.get("date"));
 
-        var url = basePath.relativize(filePath).toString();
+            var url = basePath.relativize(filePath).toString();
 
-        var body = extractBody(document);
+            var body = extractBody(document);
 
-        return new Page(url, subject, body, fromName, msgDate);
+            return new Page(url, subject, body, fromName, msgDate);
+        } catch (IOException e) {
+            throw new IndexingException(e);
+        }
     }
 
     private static final Pattern MHONARC_EXP = Pattern.compile("<!--X-.+-->");

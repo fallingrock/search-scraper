@@ -4,7 +4,6 @@ import module java.sql;
 import com.midrange.scraper.model.LastMessageProcessed;
 import com.midrange.scraper.model.Page;
 import lombok.Cleanup;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -12,13 +11,21 @@ import java.util.List;
 
 @Slf4j
 public class PersistenceManager {
+    public static final String DROP_SCHEMA = "DROP TABLE IF EXISTS SCRAPE_DATA";
     private static final String H2_DB_URL = "jdbc:h2:./listinfo;DB_CLOSE_ON_EXIT=FALSE";
+    public static final String TRUNCATE_COMMAND = "TRUNCATE TABLE SCRAPE_DATA";
 
     private final Connection connection;
 
-    @SneakyThrows
-    public PersistenceManager() {
-        connection = DriverManager.getConnection(H2_DB_URL);
+    private final Indexer indexer;
+
+    public PersistenceManager(Indexer indexer) {
+        this.indexer = indexer;
+        try {
+            connection = DriverManager.getConnection(H2_DB_URL);
+        } catch (SQLException e) {
+            throw new DatabaseException(e);
+        }
     }
 
     private static final String CREATE_TABLE_SQL = """
@@ -31,14 +38,14 @@ public class PersistenceManager {
             );
             """;
 
-    @SneakyThrows
     public void create() {
         log.atInfo().log("Creating DB");
         try (var stmt = connection.createStatement()) {
-            var dropSchema = "DROP TABLE IF EXISTS SCRAPE_DATA";
-            stmt.execute(dropSchema);
+            stmt.execute(DROP_SCHEMA);
 
             stmt.execute(CREATE_TABLE_SQL);
+        } catch (SQLException e) {
+            throw new DatabaseException(e);
         }
         log.atInfo().log("DB Created");
     }
@@ -58,7 +65,7 @@ public class PersistenceManager {
                 lastMessageProcessed.add(new LastMessageProcessed(rs.getString(1), rs.getInt(2), rs.getInt(3)));
             }
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new DatabaseException(e);
         }
 
         return lastMessageProcessed;
@@ -70,7 +77,6 @@ public class PersistenceManager {
             where LISTNAME = ?
             """;
 
-    @SneakyThrows
     public LastMessageProcessed getLastMessageProcessed(String list) {
         LastMessageProcessed lastMessageProcessed;
 
@@ -82,6 +88,8 @@ public class PersistenceManager {
             } else {
                 lastMessageProcessed = new LastMessageProcessed(list, 0, 0);
             }
+        } catch (SQLException e) {
+            throw new DatabaseException(e);
         }
 
         return lastMessageProcessed;
@@ -104,36 +112,47 @@ public class PersistenceManager {
 
     private PreparedStatement updateLastMessageProcessed;
 
-    @SneakyThrows
     public void setLastMessageProcessed(Page page) {
-        if (updateLastMessageProcessed == null) {
-            updateLastMessageProcessed = connection.prepareStatement(UPDATE_LAST_MESSAGE);
-        }
+        try {
+            if (updateLastMessageProcessed == null) {
+                updateLastMessageProcessed = connection.prepareStatement(UPDATE_LAST_MESSAGE);
+            }
 
-        updateLastMessageProcessed.setString(1, page.listname());
-        updateLastMessageProcessed.setInt(2, page.month());
-        updateLastMessageProcessed.setInt(3, page.messageNumber());
-        if (updateLastMessageProcessed.executeUpdate() > 0) {
-            log.atDebug().log("Updated last message processed for {} to {}/{}",
-                    page.listname(), page.month(), page.messageNumber());
+            updateLastMessageProcessed.setString(1, page.listname());
+            updateLastMessageProcessed.setInt(2, page.month());
+            updateLastMessageProcessed.setInt(3, page.messageNumber());
+            if (updateLastMessageProcessed.executeUpdate() > 0) {
+                log.atDebug().log("Updated last message processed for {} to {}/{}",
+                        page.listname(), page.month(), page.messageNumber());
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException(e);
         }
     }
 
-    @SneakyThrows
     public void cleanDatabase() {
         log.atInfo().log("Cleaning database");
-        try (var stmt = connection.createStatement()) {
-            stmt.execute("TRUNCATE TABLE SCRAPE_DATA");
+        try {
+            try (var stmt = connection.createStatement()) {
+                stmt.execute(TRUNCATE_COMMAND);
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException(e);
         }
     }
 
-    @SneakyThrows
     public void shutdown() {
-        log.atInfo().log("Shutting down DB");
-        if (updateLastMessageProcessed != null) {
-            updateLastMessageProcessed.close();
-        }
+        try {
+            if (indexer.showInfo()) {
+                log.atInfo().log("Shutting down DB");
+            }
+            if (updateLastMessageProcessed != null) {
+                updateLastMessageProcessed.close();
+            }
 
-        connection.close();
+            connection.close();
+        } catch (SQLException e) {
+            throw new DatabaseException(e);
+        }
     }
 }

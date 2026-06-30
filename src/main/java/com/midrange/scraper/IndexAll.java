@@ -3,7 +3,6 @@ package com.midrange.scraper;
 import com.meilisearch.sdk.Index;
 import com.meilisearch.sdk.model.*;
 import com.midrange.scraper.model.*;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
@@ -15,7 +14,7 @@ import java.util.HashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Slf4j
-public class IndexAll extends Indexer {
+public class IndexAll extends AbstractIndexer {
 
     private Index tempIndex;
 
@@ -122,7 +121,6 @@ public class IndexAll extends Indexer {
         return tempIndex;
     }
 
-    @SneakyThrows
     public void execute() {
         setupIndex();
 
@@ -173,7 +171,6 @@ public class IndexAll extends Indexer {
         runTimedFunction("Snapshot", () -> waitForTask(getClient().createSnapshot()));
     }
 
-    @SneakyThrows
     private void processMonths(Path listPath) {
         log.atInfo().log("Processing list {}", listPath);
         try (var months = Files.list(listPath)) {
@@ -181,6 +178,8 @@ public class IndexAll extends Indexer {
                   .filter(IndexAll::isIndexableMonthDir)
                   .sorted(DIRECTORY_COMPARATOR)
                   .forEach(this::indexDir);
+        } catch (IOException e) {
+            throw new IndexingException(e);
         }
     }
 

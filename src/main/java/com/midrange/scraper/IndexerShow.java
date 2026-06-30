@@ -4,7 +4,7 @@ import com.midrange.scraper.model.CommandShow;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class IndexerShow extends Indexer {
+public class IndexerShow extends AbstractIndexer {
     private final PersistenceManager persistenceManager = getPersistenceManager();
 
     @SuppressWarnings({"unused", "FieldCanBeLocal"})
@@ -24,7 +24,7 @@ public class IndexerShow extends Indexer {
     }
 
     @Override
-    public boolean showTimings() {
+    public boolean showInfo() {
         return false;
     }
 }
