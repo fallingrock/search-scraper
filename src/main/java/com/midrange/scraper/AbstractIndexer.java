@@ -38,6 +38,8 @@ import java.util.regex.Pattern;
 abstract class AbstractIndexer implements Indexer {
     private boolean testMode;
 
+    private final Properties msProperties = new Properties();
+
     private final Path rootDir;
 
     @Getter(value = AccessLevel.PROTECTED, lazy = true)
@@ -48,10 +50,9 @@ abstract class AbstractIndexer implements Indexer {
     @Getter(value = AccessLevel.PROTECTED, lazy = true)
     private final Index index = getListIndex();
 
-    private final Properties msProperties = new Properties();
     private final String baseUrl;
 
-    private final PersistenceManager persistenceManager = new PersistenceManager(this);
+    private final PersistenceManager persistenceManager;
 
     protected AbstractIndexer() {
 
@@ -69,15 +70,14 @@ abstract class AbstractIndexer implements Indexer {
 
         rootDir = Path.of(msProperties.getProperty("start_dir"));
         pageParser = new PageParser(rootDir);
+        persistenceManager = new PersistenceManager(this);
     }
 
     @NotNull
     private Client createClient() {
         log.atInfo().log("Creating client");
 
-        @SuppressWarnings("DataFlowIssue")
-        var config = new Config(msProperties.getProperty("search_url"),
-                msProperties.getProperty("admin_key"));
+        var config = new Config(msProperties.getProperty("search_url"), msProperties.getProperty("admin_key"));
 
         Client newClient = new Client(config);
 
@@ -97,8 +97,6 @@ abstract class AbstractIndexer implements Indexer {
         waitForTask(getClient().deleteIndex(indexId));
     }
 
-    public abstract void execute();
-
     public void setTestMode() {
         log.atInfo().log("Test mode enabled");
 
@@ -109,6 +107,7 @@ abstract class AbstractIndexer implements Indexer {
         return getClient().getIndex(Constants.INDEX_ID);
     }
 
+    @Override
     public void shutdown() {
         if (showInfo()) {
             log.atInfo().log("Shutting down indexer");
@@ -309,7 +308,6 @@ abstract class AbstractIndexer implements Indexer {
         function.run();
         var end = Instant.now();
         var duration = Duration.between(start, end);
-        log.atInfo().log("{} executed in {} min, {} sec", name, duration.toMinutesPart(),
-                duration.toSecondsPart());
+        log.atInfo().log("{} executed in {}", name, Utility.formatDuration(duration));
     }
 }

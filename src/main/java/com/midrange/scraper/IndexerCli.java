@@ -12,13 +12,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.io.IOException;
 import java.io.RandomAccessFile;
-import java.net.URL;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Optional;
-import java.util.jar.Manifest;
 
 @Slf4j
 public class IndexerCli {
@@ -30,20 +26,7 @@ public class IndexerCli {
 
     static void main(String... args) {
 
-        var applicationVersion = "unknown";
-
-        var cl = IndexerCli.class.getClassLoader();
-        try {
-            URL url = cl.getResource("META-INF/MANIFEST.MF");
-            assert url != null;
-            var manifest = new Manifest(url.openStream());
-            var version = manifest.getMainAttributes();
-            applicationVersion = Optional.ofNullable(version.getValue("Implementation-Version"))
-                                         .orElse("not jarred");
-        } catch (IOException E) {
-            // nothing
-        }
-        log.atInfo().log("{} build {}", IndexerCli.class.toString(), applicationVersion);
+        log.atInfo().log("{} build {}", IndexerCli.class.toString(), Utility.getApplicationVersion());
 
         try (var file = new RandomAccessFile(LOCK_FILE, "rw");
              var channel = file.getChannel();
@@ -85,7 +68,7 @@ public class IndexerCli {
                 rootLogger.setLevel(Level.TRACE);
             }
 
-            var indexer = switch (command) {
+            Indexer indexer = switch (command) {
                 case COMMAND_ALL -> new IndexAll(commandAll);
                 case COMMAND_NEW -> new IndexNew(commandNew);
                 case COMMAND_SHOW -> new IndexerShow(commandShow);
@@ -104,8 +87,7 @@ public class IndexerCli {
                 var end = Instant.now();
                 Duration duration = Duration.between(start, end);
 
-                log.atInfo().log("Index {} finished in {} min, {} seconds", command,
-                        duration.toMinutesPart(), duration.toSecondsPart());
+                log.atInfo().log("Index {} finished in {}", command, Utility.formatDuration(duration));
             }
         } catch (ParameterException e) {
             log.atError().log(e.getMessage());
