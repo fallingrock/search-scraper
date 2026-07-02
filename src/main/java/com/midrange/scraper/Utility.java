@@ -13,7 +13,7 @@ public final class Utility {
     }
 
     public static String formatDuration(Duration duration) {
-        return MessageFormat.format("{0}:{1, number,00}.{2}",
+        return MessageFormat.format("{0} minutes, {1}.{2} seconds",
                 duration.toMinutesPart(), duration.toSecondsPart(), duration.toMillisPart());
 
     }

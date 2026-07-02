@@ -73,6 +73,14 @@ public class PageParser {
         bodyDoc.select("blockquote")
                .remove();
 
+        // remove all links
+        bodyDoc.select("a")
+               .remove();
+
+        // remove all line breaks
+        bodyDoc.select("br")
+               .remove();
+
         return MHONARC_EXP.matcher(bodyDoc.text())
                           .replaceAll("")
                           .replace('\n', ' ');
