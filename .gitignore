@@ -36,6 +36,7 @@ data/
 /bad-dates.txt
 /listinfo.*.db
 /midrange-scraper.jar
-/ms-config.properties
+/.env
 /docker/.env
 /logs/
+/indexer.lock

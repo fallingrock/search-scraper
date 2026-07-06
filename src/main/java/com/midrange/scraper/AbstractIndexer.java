@@ -60,15 +60,15 @@ abstract class AbstractIndexer implements Indexer {
             log.atInfo().log("Loading configuration");
         }
 
-        try (var is = Files.newInputStream(Path.of("ms-config.properties"))) {
+        try (var is = Files.newInputStream(Path.of(".env"))) {
             msProperties.load(is);
         } catch (IOException e) {
             throw new IndexingException(e);
         }
 
-        baseUrl = msProperties.getProperty("base_url");
+        baseUrl = msProperties.getProperty("BASE_URL");
 
-        rootDir = Path.of(msProperties.getProperty("start_dir"));
+        rootDir = Path.of(msProperties.getProperty("START_DIR"));
         pageParser = new PageParser(rootDir);
         persistenceManager = new PersistenceManager(this);
     }
@@ -77,7 +77,7 @@ abstract class AbstractIndexer implements Indexer {
     private Client createClient() {
         log.atInfo().log("Creating client");
 
-        var config = new Config(msProperties.getProperty("search_url"), msProperties.getProperty("admin_key"));
+        var config = new Config(msProperties.getProperty("SEARCH_URL"), msProperties.getProperty("ADMIN_KEY"));
 
         Client newClient = new Client(config);
 
