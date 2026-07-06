@@ -33,26 +33,32 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
-@Getter(AccessLevel.PROTECTED)
 @Slf4j
 abstract class AbstractIndexer implements Indexer {
+    @Getter(AccessLevel.PROTECTED)
     private boolean testMode;
 
-    private final Properties msProperties = new Properties();
-
+    @Getter(AccessLevel.PROTECTED)
     private final Path rootDir;
 
     @Getter(value = AccessLevel.PROTECTED, lazy = true)
     private final Client client = createClient();
 
+    @Getter(AccessLevel.PROTECTED)
     private final PageParser pageParser;
 
     @Getter(value = AccessLevel.PROTECTED, lazy = true)
     private final Index index = getListIndex();
 
+    @Getter(AccessLevel.PROTECTED)
     private final String baseUrl;
 
-    private final PersistenceManager persistenceManager;
+    @Getter(value = AccessLevel.PROTECTED, lazy = true)
+    private final PersistenceManager persistenceManager = createPersistenceManager();
+
+    private final String searchUrl;
+
+    private final String adminKey;
 
     protected AbstractIndexer() {
 
@@ -60,6 +66,7 @@ abstract class AbstractIndexer implements Indexer {
             log.atInfo().log("Loading configuration");
         }
 
+        Properties msProperties = new Properties();
         try (var is = Files.newInputStream(Path.of(".env"))) {
             msProperties.load(is);
         } catch (IOException e) {
@@ -67,17 +74,24 @@ abstract class AbstractIndexer implements Indexer {
         }
 
         baseUrl = msProperties.getProperty("BASE_URL");
-
         rootDir = Path.of(msProperties.getProperty("START_DIR"));
         pageParser = new PageParser(rootDir);
-        persistenceManager = new PersistenceManager(this);
+        searchUrl = msProperties.getProperty("SEARCH_URL");
+        adminKey = msProperties.getProperty("ADMIN_KEY");
+    }
+
+    private PersistenceManager createPersistenceManager() {
+        if (showInfo()) {
+            log.atInfo().log("Creating persistence manager");
+        }
+        return new PersistenceManager(this);
     }
 
     @NotNull
     private Client createClient() {
         log.atInfo().log("Creating client");
 
-        var config = new Config(msProperties.getProperty("SEARCH_URL"), msProperties.getProperty("ADMIN_KEY"));
+        var config = new Config(searchUrl, adminKey);
 
         Client newClient = new Client(config);
 
@@ -113,7 +127,7 @@ abstract class AbstractIndexer implements Indexer {
             log.atInfo().log("Shutting down indexer");
         }
 
-        persistenceManager.shutdown();
+        getPersistenceManager().shutdown();
     }
 
     protected final boolean isIndexable(Path dir) {
@@ -267,7 +281,7 @@ abstract class AbstractIndexer implements Indexer {
 
         getIndex().addDocuments(documents);
 
-        persistenceManager.setLastMessageProcessed(lastPage);
+        getPersistenceManager().setLastMessageProcessed(lastPage);
 
         log.atInfo().log("Added {} documents from {}/{}", items.size(), lastPage.listname(), lastPage.month());
     }
