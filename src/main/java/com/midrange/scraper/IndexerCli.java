@@ -4,10 +4,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import com.beust.jcommander.JCommander;
 import com.beust.jcommander.ParameterException;
-import com.midrange.scraper.model.CommandAll;
-import com.midrange.scraper.model.CommandMain;
-import com.midrange.scraper.model.CommandNew;
-import com.midrange.scraper.model.CommandShow;
+import com.midrange.scraper.model.*;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 
@@ -22,12 +19,14 @@ public class IndexerCli {
     private static final String COMMAND_ALL = "all";
     private static final String COMMAND_NEW = "new";
     private static final String COMMAND_SHOW = "show";
+    private static final String COMMAND_SETTINGS = "settings";
 
     private static final File LOCK_FILE = new File("indexer.lock");
 
     static void main(String... args) {
 
-        log.atInfo().log("{} build {}", IndexerCli.class.toString(), Utility.getApplicationVersion());
+        log.atInfo()
+           .log("{} build {}", IndexerCli.class.toString(), Utility.getApplicationVersion());
 
         AtomicBoolean lockAcquired = new AtomicBoolean(false);
 
@@ -46,12 +45,14 @@ public class IndexerCli {
             var commandNew = new CommandNew();
             var commandAll = new CommandAll();
             var commandShow = new CommandShow();
+            var commandSettings = new CommandSettings();
 
             var commander = JCommander.newBuilder()
                                       .addObject(commandMain)
                                       .addCommand(COMMAND_NEW, commandNew)
                                       .addCommand(COMMAND_ALL, commandAll)
                                       .addCommand(COMMAND_SHOW, commandShow)
+                                      .addCommand(COMMAND_SETTINGS, commandSettings)
                                       .build();
             commander.parse(args);
 
@@ -63,7 +64,8 @@ public class IndexerCli {
             }
 
             if (command == null) {
-                log.atError().log("Command not specified");
+                log.atError()
+                   .log("Command not specified");
                 commander.usage();
                 System.exit(1);
             }
@@ -77,6 +79,7 @@ public class IndexerCli {
                 case COMMAND_ALL -> new IndexAll(commandAll);
                 case COMMAND_NEW -> new IndexNew(commandNew);
                 case COMMAND_SHOW -> new IndexerShow(commandShow);
+                case COMMAND_SETTINGS -> new IndexerSettings(commandSettings);
                 default -> throw new ParameterException("Unknown command");
             };
 
@@ -92,18 +95,23 @@ public class IndexerCli {
                 var end = Instant.now();
                 Duration duration = Duration.between(start, end);
 
-                log.atInfo().log("Index {} finished in {}", command, Utility.formatDuration(duration));
+                log.atInfo()
+                   .log("Index {} finished in {}", command, Utility.formatDuration(duration));
             }
         } catch (ParameterException e) {
-            log.atError().log(e.getMessage());
-            e.getJCommander().usage();
+            log.atError()
+               .log(e.getMessage());
+            e.getJCommander()
+             .usage();
             System.exit(1);
         } catch (Exception e) {
-            log.atError().log(e.getMessage(), e);
+            log.atError()
+               .log(e.getMessage(), e);
             System.exit(100);
         } finally {
             if (lockAcquired.get() && !LOCK_FILE.delete()) {
-                log.atWarn().log("Failed to delete lock file {}", LOCK_FILE);
+                log.atWarn()
+                   .log("Failed to delete lock file {}", LOCK_FILE);
             }
         }
     }

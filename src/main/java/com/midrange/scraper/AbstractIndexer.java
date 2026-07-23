@@ -63,7 +63,8 @@ abstract class AbstractIndexer implements Indexer {
     protected AbstractIndexer() {
 
         if (showInfo()) {
-            log.atInfo().log("Loading configuration");
+            log.atInfo()
+               .log("Loading configuration");
         }
 
         Properties msProperties = new Properties();
@@ -82,14 +83,18 @@ abstract class AbstractIndexer implements Indexer {
 
     private PersistenceManager createPersistenceManager() {
         if (showInfo()) {
-            log.atInfo().log("Creating persistence manager");
+            log.atInfo()
+               .log("Creating persistence manager");
         }
         return new PersistenceManager(this);
     }
 
     @NotNull
     private Client createClient() {
-        log.atInfo().log("Creating client");
+        if (showInfo()) {
+            log.atInfo()
+               .log("Creating client");
+        }
 
         var config = new Config(searchUrl, adminKey);
 
@@ -107,12 +112,14 @@ abstract class AbstractIndexer implements Indexer {
     }
 
     protected void deleteIndex(String indexId) {
-        log.atInfo().log("Deleting index {}", indexId);
+        log.atInfo()
+           .log("Deleting index {}", indexId);
         waitForTask(getClient().deleteIndex(indexId));
     }
 
     public void setTestMode() {
-        log.atInfo().log("Test mode enabled");
+        log.atInfo()
+           .log("Test mode enabled");
 
         testMode = true;
     }
@@ -124,7 +131,8 @@ abstract class AbstractIndexer implements Indexer {
     @Override
     public void shutdown() {
         if (showInfo()) {
-            log.atInfo().log("Shutting down indexer");
+            log.atInfo()
+               .log("Shutting down indexer");
         }
 
         getPersistenceManager().shutdown();
@@ -151,7 +159,8 @@ abstract class AbstractIndexer implements Indexer {
     private static final Pattern MONTH_DIR_EXP = Pattern.compile("^\\d{6}$");
 
     protected static boolean isIndexableMonthDir(Path monthPath) {
-        var m = MONTH_DIR_EXP.matcher(monthPath.getFileName().toString());
+        var m = MONTH_DIR_EXP.matcher(monthPath.getFileName()
+                                               .toString());
 
         return m.matches() && Files.exists(monthPath.resolve(Constants.MONTH_SENTINEL_FILE));
     }
@@ -180,13 +189,16 @@ abstract class AbstractIndexer implements Indexer {
         var count = tasks.getTotal();
 
         if (count > 0) {
-            log.atInfo().log("Canceling {} tasks", count);
+            log.atInfo()
+               .log("Canceling {} tasks", count);
 
             var cancelTasksQuery = new CancelTasksQuery().setStatuses(OUTSTANDING_TASK_NAMES);
             waitForTask(getClient().cancelTasks(cancelTasksQuery));
-            log.atInfo().log("Outstanding tasks cancelled");
+            log.atInfo()
+               .log("Outstanding tasks cancelled");
         } else {
-            log.atInfo().log("No outstanding tasks to cancel");
+            log.atInfo()
+               .log("No outstanding tasks to cancel");
         }
     }
 
@@ -206,7 +218,8 @@ abstract class AbstractIndexer implements Indexer {
                     continueWaiting.set(false);
                 }
             } catch (MeilisearchTimeoutException e) {
-                log.atTrace().log(e.toString());
+                log.atTrace()
+                   .log(e.toString());
                 sleep(ONE_SECOND);
             }
         }
@@ -228,7 +241,8 @@ abstract class AbstractIndexer implements Indexer {
             }
 
             if (currentCount > 0 && currentCount != lastCount.get()) {
-                log.atInfo().log("Waiting for {} tasks to complete", currentCount);
+                log.atInfo()
+                   .log("Waiting for {} tasks to complete", currentCount);
                 lastCount.set(currentCount);
             }
 
@@ -245,7 +259,8 @@ abstract class AbstractIndexer implements Indexer {
         try {
             TimeUnit.MILLISECONDS.sleep(Math.max(msToSleep, ONE_SECOND));
         } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            Thread.currentThread()
+                  .interrupt();
         }
     }
 
@@ -258,7 +273,8 @@ abstract class AbstractIndexer implements Indexer {
      */
     protected void indexPages(List<Page> pages) {
         if (pages.isEmpty()) {
-            log.atInfo().log("No pages to index");
+            log.atInfo()
+               .log("No pages to index");
             return;
         }
 
@@ -270,7 +286,8 @@ abstract class AbstractIndexer implements Indexer {
                          .toList();
 
         if (items.isEmpty()) {
-            log.atInfo().log("No pages to index from {}/{}", lastPage.listname(), lastPage.month());
+            log.atInfo()
+               .log("No pages to index from {}/{}", lastPage.listname(), lastPage.month());
             return;
         }
 
@@ -283,7 +300,8 @@ abstract class AbstractIndexer implements Indexer {
 
         getPersistenceManager().setLastMessageProcessed(lastPage);
 
-        log.atInfo().log("Added {} documents from {}/{}", items.size(), lastPage.listname(), lastPage.month());
+        log.atInfo()
+           .log("Added {} documents from {}/{}", items.size(), lastPage.listname(), lastPage.month());
     }
 
     /**
@@ -292,16 +310,20 @@ abstract class AbstractIndexer implements Indexer {
     protected final void compactIndex() {
         var fragmentation = getFragmentation();
         if (fragmentation > Constants.MAX_FRAGMENTATION) {
-            log.atInfo().log("Database fragmentation is {}%", fragmentation);
+            log.atInfo()
+               .log("Database fragmentation is {}%", fragmentation);
             //noinspection CodeBlock2Expr
             runTimedFunction("Compacting indexes", () -> {
-                Arrays.stream(getClient().getIndexes().getResults())
+                Arrays.stream(getClient().getIndexes()
+                                         .getResults())
                       .forEach(index -> {
-                          log.atInfo().log("\tCompacting index '{}'", index.getUid());
+                          log.atInfo()
+                             .log("\tCompacting index '{}'", index.getUid());
                           waitForTask(index.compact());
                       });
             });
-            log.atInfo().log("Database fragmentation is now {}%", getFragmentation());
+            log.atInfo()
+               .log("Database fragmentation is now {}%", getFragmentation());
         }
     }
 
@@ -310,7 +332,8 @@ abstract class AbstractIndexer implements Indexer {
 
         var databaseSize = stats.getDatabaseSize();
         if (databaseSize == 0) {
-            log.atWarn().log("Database size is 0, fragmentation is 0");
+            log.atWarn()
+               .log("Database size is 0, fragmentation is 0");
             return 0;
         }
 
@@ -322,6 +345,7 @@ abstract class AbstractIndexer implements Indexer {
         function.run();
         var end = Instant.now();
         var duration = Duration.between(start, end);
-        log.atInfo().log("{} executed in {}", name, Utility.formatDuration(duration));
+        log.atInfo()
+           .log("{} executed in {}", name, Utility.formatDuration(duration));
     }
 }

@@ -53,7 +53,6 @@ public final class ConfigurationData {
         dictionaryList.addAll(S34_NAMES);
         dictionaryList.addAll(S36_NAMES);
         dictionaryList.addAll(S38_NAMES);
-
         dictionary = dictionaryList.toArray(new String[0]);
     }
 
@@ -63,14 +62,24 @@ public final class ConfigurationData {
     @Getter
     private String[] dictionary;
 
+    @Getter
+    final private String[] nonSeperatorTokens = {
+            "%",
+            "/",
+            "$",
+            "#",
+            "+",
+            "*",
+            "&",
+            "(",
+            ")",
+            "-"
+    };
+
     private final List<String> dictionaryList = new ArrayList<>(List.of(
             "C++",
             "C#",
             "QSYS2",
-            "%trim",
-            "%len",
-            "%editc",
-            "%edit",
             "DB2",
             "PUB400"
     ));
@@ -149,7 +158,8 @@ public final class ConfigurationData {
     private static Map<String, String[]> releaseGenerator(int major, int minorFrom, int minorTo) {
         var releases = new HashMap<String, String[]>();
         IntStream.rangeClosed(minorFrom, minorTo)
-                 .mapToObj(minor -> releaseGenerator(major, minor)).forEach(releases::putAll);
+                 .mapToObj(minor -> releaseGenerator(major, minor))
+                 .forEach(releases::putAll);
 
         return releases;
     }

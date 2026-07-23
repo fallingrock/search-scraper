@@ -31,30 +31,37 @@ public class IndexAll extends AbstractIndexer {
         DateParser.getInstance()
                   .deleteBadDateFile();
 
-        log.atInfo().log("Using Meilisearch version {}", getClient().getVersion());
+        log.atInfo()
+           .log("Using Meilisearch version {}", getClient().getVersion());
 
-        log.atInfo().log("Setting up index");
+        log.atInfo()
+           .log("Setting up index");
 
         cancelTasks();
         waitForTasks();
 
-        Arrays.stream(getClient().getIndexes().getResults())
+        Arrays.stream(getClient().getIndexes()
+                                 .getResults())
               .filter(i -> Constants.TEMP_INDEX_ID.equals(i.getUid()))
               .findFirst()
               .ifPresent(this::deleteIndex);
 
-        log.atInfo().log("Creating new temp index");
+        log.atInfo()
+           .log("Creating new temp index");
         waitForTask(getClient().createIndex(Constants.TEMP_INDEX_ID, Fields.ID));
 
         configureIndex();
 
-        log.atInfo().log("Creating database");
+        log.atInfo()
+           .log("Creating database");
         getPersistenceManager().create();
-        log.atInfo().log("Database created");
+        log.atInfo()
+           .log("Database created");
     }
 
     private void configureIndex() {
-        log.atInfo().log("Configuring temp index");
+        log.atInfo()
+           .log("Configuring temp index");
         var configData = new ConfigurationData();
 
         var typoTolerance = new TypoTolerance()
@@ -74,10 +81,12 @@ public class IndexAll extends AbstractIndexer {
                 .setSearchCutoffMs(1500)
                 .setPagination(new Pagination(1000))
                 .setFilterableAttributesConfig(getFilterableAttributesConfig())
-                .setTypoTolerance(typoTolerance);
+                .setTypoTolerance(typoTolerance)
+                .setNonSeparatorTokens(configData.getNonSeperatorTokens());
 
         index.updateSettings(settings);
-        log.atInfo().log("Temp index configured");
+        log.atInfo()
+           .log("Temp index configured");
     }
 
     private FilterableAttributesConfig[] getFilterableAttributesConfig() {
@@ -101,7 +110,7 @@ public class IndexAll extends AbstractIndexer {
 
         var yearAttributesFilter = new FilterableAttributesFilter();
         yearAttributesFilter.setComparison(Boolean.TRUE);
-        yearAttributesFilter.setEquality(Boolean.FALSE);
+        yearAttributesFilter.setEquality(Boolean.TRUE);
         var yearAttributesFeatures = new FilterableAttributesFeatures();
         yearAttributesFeatures.setFacetSearch(Boolean.TRUE);
         yearAttributesFeatures.setFilter(yearAttributesFilter);
@@ -136,14 +145,16 @@ public class IndexAll extends AbstractIndexer {
             }
         });
 
-        log.atInfo().log("{} pages indexed", pageCounter.get());
+        log.atInfo()
+           .log("{} pages indexed", pageCounter.get());
 
         completeIndexing();
     }
 
     private void completeIndexing() {
         if (isTestMode()) {
-            log.atInfo().log("Test mode, exiting early");
+            log.atInfo()
+               .log("Test mode, exiting early");
             return;
         }
 
@@ -151,7 +162,8 @@ public class IndexAll extends AbstractIndexer {
 
         deleteIndex(Constants.INDEX_ID);
 
-        log.atInfo().log("Swapping temporary index to main index");
+        log.atInfo()
+           .log("Swapping temporary index to main index");
         var swapParms = new SwapIndexesParams()
                 .setIndexes(new String[]{Constants.TEMP_INDEX_ID, Constants.INDEX_ID})
                 .setRename(true);
@@ -163,16 +175,19 @@ public class IndexAll extends AbstractIndexer {
         snapshot();
 
         var stats = getClient().getStats();
-        log.atInfo().log("Database is {} mb", stats.getDatabaseSize() / (1024 * 1024));
+        log.atInfo()
+           .log("Database is {} mb", stats.getDatabaseSize() / (1024 * 1024));
     }
 
     private void snapshot() {
-        log.atInfo().log("Creating a snapshot");
+        log.atInfo()
+           .log("Creating a snapshot");
         runTimedFunction("Snapshot", () -> waitForTask(getClient().createSnapshot()));
     }
 
     private void processMonths(Path listPath) {
-        log.atInfo().log("Processing list {}", listPath);
+        log.atInfo()
+           .log("Processing list {}", listPath);
         try (var months = Files.list(listPath)) {
             months.filter(Files::isDirectory)
                   .filter(IndexAll::isIndexableMonthDir)
@@ -198,7 +213,8 @@ public class IndexAll extends AbstractIndexer {
                     indexPages(pages);
                 }
             } else {
-                log.atInfo().log("No pages to index in {}", dir);
+                log.atInfo()
+                   .log("No pages to index in {}", dir);
             }
         } catch (IOException e) {
             cancelTasks();
