@@ -1,0 +1,26 @@
+#!/bin/bash
+
+cd $(dirname $0)
+
+HOLD_FILE="hold-until-*"
+
+# Try to find a file named 'hold-until-...' and extract
+# the number at the end, otherwise use zero
+HOLD_TIME=$(ls hold-until-* 2>/dev/null | cut -d\- -f3)
+HOLD_TIME=${HOLD_TIME:-0}
+
+CURRENT_TIME=$(date +%H%M%S)
+
+# If the hold time is not zero and greater than the current
+# time, exit.
+if [ $HOLD_TIME -ne 0 -a $CURRENT_TIME -lt $HOLD_TIME  ];then
+  logger --tag scraper "Search scraping held until $HOLD_TIME"
+  exit 0
+fi
+
+if [ -e hold-until-* ];then
+  rm -f hold-until-*
+  logger --tag scraper "Hold time $HOLD_TIME expired"
+fi
+
+jre/bin/java -jar midrange-scraper.jar $@
