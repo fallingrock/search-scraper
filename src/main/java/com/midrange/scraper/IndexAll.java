@@ -1,7 +1,10 @@
 package com.midrange.scraper;
 
 import com.meilisearch.sdk.Index;
-import com.meilisearch.sdk.model.*;
+import com.meilisearch.sdk.model.FilterableAttributesConfig;
+import com.meilisearch.sdk.model.Pagination;
+import com.meilisearch.sdk.model.SwapIndexesParams;
+import com.meilisearch.sdk.model.TypoTolerance;
 import com.midrange.scraper.model.*;
 import lombok.extern.slf4j.Slf4j;
 
@@ -65,7 +68,7 @@ public class IndexAll extends AbstractIndexer {
         var configData = new ConfigurationData();
 
         var typoTolerance = new TypoTolerance()
-                .setEnabled(Boolean.FALSE);
+                .setEnabled(false);
 
         var index = getIndex();
 
@@ -90,32 +93,24 @@ public class IndexAll extends AbstractIndexer {
     }
 
     private FilterableAttributesConfig[] getFilterableAttributesConfig() {
-        var listnameAttributesFilter = new FilterableAttributesFilter();
-        listnameAttributesFilter.setComparison(Boolean.FALSE);
-        listnameAttributesFilter.setEquality(Boolean.TRUE);
-        var listnameAttributesFeatures = new FilterableAttributesFeatures();
-        listnameAttributesFeatures.setFacetSearch(Boolean.TRUE);
-        listnameAttributesFeatures.setFilter(listnameAttributesFilter);
-        var listnameAttributesConfig = FilterableAttributesConfig.simple(Fields.LISTNAME);
-        listnameAttributesConfig.setFeatures(listnameAttributesFeatures);
 
-        var sequenceAttributesFilter = new FilterableAttributesFilter();
-        sequenceAttributesFilter.setComparison(Boolean.TRUE);
-        sequenceAttributesFilter.setEquality(Boolean.FALSE);
-        var sequenceAttributesFeatures = new FilterableAttributesFeatures();
-        sequenceAttributesFeatures.setFacetSearch(Boolean.FALSE);
-        sequenceAttributesFeatures.setFilter(sequenceAttributesFilter);
-        var timestampAttributesConfig = FilterableAttributesConfig.simple(Fields.SEQUENCE);
-        timestampAttributesConfig.setFeatures(sequenceAttributesFeatures);
+        var listnameAttributesConfig = new FilterConfig(Fields.LISTNAME)
+                .setComparison(true)
+                .setEquality(false)
+                .setFacetSearch(true)
+                .getAttributesConfig();
 
-        var yearAttributesFilter = new FilterableAttributesFilter();
-        yearAttributesFilter.setComparison(Boolean.TRUE);
-        yearAttributesFilter.setEquality(Boolean.TRUE);
-        var yearAttributesFeatures = new FilterableAttributesFeatures();
-        yearAttributesFeatures.setFacetSearch(Boolean.TRUE);
-        yearAttributesFeatures.setFilter(yearAttributesFilter);
-        var yearAttributesConfig = FilterableAttributesConfig.simple(Fields.YEAR);
-        yearAttributesConfig.setFeatures(yearAttributesFeatures);
+        var timestampAttributesConfig = new FilterConfig(Fields.SEQUENCE)
+                .setComparison(true)
+                .setEquality(false)
+                .setFacetSearch(false)
+                .getAttributesConfig();
+
+        var yearAttributesConfig = new FilterConfig(Fields.YEAR)
+                .setComparison(true)
+                .setEquality(true)
+                .setFacetSearch(true)
+                .getAttributesConfig();
 
         return new FilterableAttributesConfig[]{listnameAttributesConfig,
                 timestampAttributesConfig, yearAttributesConfig};
