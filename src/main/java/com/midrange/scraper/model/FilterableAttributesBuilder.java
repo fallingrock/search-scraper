@@ -3,16 +3,14 @@ package com.midrange.scraper.model;
 import com.meilisearch.sdk.model.FilterableAttributesConfig;
 import com.meilisearch.sdk.model.FilterableAttributesFeatures;
 import com.meilisearch.sdk.model.FilterableAttributesFilter;
-import lombok.Getter;
 
-public class FilterConfig {
+public class FilterableAttributesBuilder {
 
-    @Getter
     private final FilterableAttributesConfig attributesConfig;
     private final FilterableAttributesFilter attributesFilter;
     private final FilterableAttributesFeatures attributesFeatures;
 
-    public FilterConfig(String field) {
+    public FilterableAttributesBuilder(String field) {
         attributesFilter = new FilterableAttributesFilter();
 
         attributesFeatures = new FilterableAttributesFeatures();
@@ -22,17 +20,21 @@ public class FilterConfig {
         attributesConfig.setFeatures(attributesFeatures);
     }
 
-    public FilterConfig setEquality(boolean equality) {
+    public FilterableAttributesConfig build() {
+        return attributesConfig;
+    }
+
+    public FilterableAttributesBuilder withEquality(boolean equality) {
         attributesFilter.setEquality(equality);
         return this;
     }
 
-    public FilterConfig setComparison(boolean comparison) {
+    public FilterableAttributesBuilder withComparison(boolean comparison) {
         attributesFilter.setComparison(comparison);
         return this;
     }
 
-    public FilterConfig setFacetSearch(boolean facetSearch) {
+    public FilterableAttributesBuilder withFacetSearch(boolean facetSearch) {
         attributesFeatures.setFacetSearch(facetSearch);
 
         return this;

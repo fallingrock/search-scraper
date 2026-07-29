@@ -94,23 +94,24 @@ public class IndexAll extends AbstractIndexer {
 
     private FilterableAttributesConfig[] getFilterableAttributesConfig() {
 
-        var listnameAttributesConfig = new FilterConfig(Fields.LISTNAME)
-                .setComparison(true)
-                .setEquality(false)
-                .setFacetSearch(true)
-                .getAttributesConfig();
+        var listnameAttributesConfig = new FilterableAttributesBuilder(Fields.LISTNAME)
+                .withComparison(true)
+                .withEquality(false)
+                .withFacetSearch(true)
+                .build();
 
-        var timestampAttributesConfig = new FilterConfig(Fields.SEQUENCE)
-                .setComparison(true)
-                .setEquality(false)
-                .setFacetSearch(false)
-                .getAttributesConfig();
+        var timestampAttributesConfig = new FilterableAttributesBuilder(Fields.SEQUENCE)
+                .withComparison(true)
+                .withEquality(false)
+                .withFacetSearch(false)
+                .build();
 
-        var yearAttributesConfig = new FilterConfig(Fields.YEAR)
-                .setComparison(true)
-                .setEquality(true)
-                .setFacetSearch(true)
-                .getAttributesConfig();
+        var yearAttributesConfig = new FilterableAttributesBuilder(Fields.YEAR)
+                .withComparison(true)
+                .withEquality(true)
+                .withFacetSearch(true)
+                .build();
+
 
         return new FilterableAttributesConfig[]{listnameAttributesConfig,
                 timestampAttributesConfig, yearAttributesConfig};
