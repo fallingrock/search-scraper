@@ -36,7 +36,7 @@ data/
 /bad-dates.txt
 /listinfo.*.db
 /midrange-scraper.jar
-/.env
+.env
 /docker/.env
 /logs/
 /indexer.lock
