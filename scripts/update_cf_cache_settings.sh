@@ -11,8 +11,8 @@ fi
 
 JSON_PAYLOAD=$(jq -n --arg month "$(date +%Y%m)" \
 '{
-    expression: ("(http.request.uri wildcard r\"*/" + $month + "/*\")"),
-    description: "disable cache reserve for frequently updated assets",
+    expression: ("(http.request.full_uri wildcard r"\https://archive.midrange.com/*/" + $month + "/*\")"),
+    description: "Disable caching for current month archives",
     action: "set_cache_settings",
     action_parameters: {
        cache: false
