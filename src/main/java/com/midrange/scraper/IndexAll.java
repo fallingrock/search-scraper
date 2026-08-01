@@ -95,8 +95,8 @@ public class IndexAll extends AbstractIndexer {
     private FilterableAttributesConfig[] getFilterableAttributesConfig() {
 
         var listnameAttributesConfig = new FilterableAttributesBuilder(Fields.LISTNAME)
-                .withComparison(true)
-                .withEquality(false)
+                .withComparison(false)
+                .withEquality(true)
                 .withFacetSearch(true)
                 .build();
 
