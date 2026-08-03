@@ -57,7 +57,7 @@ public class IndexAll extends AbstractIndexer {
 
         log.atInfo()
            .log("Creating database");
-        getPersistenceManager().create();
+        getHighWaterMarkRepository().create();
         log.atInfo()
            .log("Database created");
     }

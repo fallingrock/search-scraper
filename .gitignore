@@ -31,7 +31,7 @@ bin/
 
 ### Mac OS ###
 .DS_Store!
-data/
+/data/
 *.log
 /bad-dates.txt
 /listinfo.*.db

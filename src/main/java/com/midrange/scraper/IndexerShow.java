@@ -5,8 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class IndexerShow extends AbstractIndexer {
-    private final PersistenceManager persistenceManager = getPersistenceManager();
-
     @SuppressWarnings({"unused", "FieldCanBeLocal"})
     private final CommandShow commandShow;
 
@@ -17,10 +15,10 @@ public class IndexerShow extends AbstractIndexer {
     @Override
     public void execute() {
 
-        var lastMessagesProcessed = persistenceManager.getLastMessagesProcessed();
-
-        lastMessagesProcessed.forEach(l -> log.atInfo().log("{}: month {}, message {}",
-                l.list(), l.month(), l.messageNumber()));
+        getHighWaterMarkRepository().getLastMessagesProcessed()
+                                    .forEach(l -> log.atInfo()
+                                                     .log("{}: month {}, message {}",
+                                                             l.list(), l.month(), l.messageNumber()));
     }
 
     @Override
