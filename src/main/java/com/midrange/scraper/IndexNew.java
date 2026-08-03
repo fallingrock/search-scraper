@@ -23,7 +23,7 @@ public class IndexNew extends AbstractIndexer {
 
     private final CommandNew commandNew;
 
-    private final PersistenceManager persistenceManager = getPersistenceManager();
+//    private final PersistenceManager persistenceManager = getPersistenceManager();
 
     private final PageParser pageParser = getPageParser();
 
@@ -35,7 +35,7 @@ public class IndexNew extends AbstractIndexer {
 //    @SneakyThrows
     public void execute() {
         if (commandNew.isClean()) {
-            persistenceManager.cleanDatabase();
+            getHighWaterMarkRepository().cleanDatabase();
         }
 
         try (var paths = Files.list(getRootDir())) {
@@ -72,19 +72,21 @@ public class IndexNew extends AbstractIndexer {
                             .toList();
 
             if (pages.isEmpty()) {
-                log.atInfo().log("No pages to index in {}", path);
+                log.atInfo()
+                   .log("No pages to index in {}", path);
                 return;
             }
 
             var pagesCount = pages.size();
-            log.atInfo().log("Indexing {} pages from {}", pagesCount, path);
+            log.atInfo()
+               .log("Indexing {} pages from {}", pagesCount, path);
             pageCount.addAndGet(pagesCount);
             indexPages(pages);
         }
     }
 
     private boolean pageNotIndexed(Page page) {
-        var lastPage = persistenceManager.getLastMessageProcessed(page.listname());
+        var lastPage = getHighWaterMarkRepository().getLastMessageProcessed(page.listname());
 
         return !(page.month() < lastPage.month() || page.messageNumber() <= lastPage.messageNumber());
     }

@@ -8,15 +8,18 @@ import com.meilisearch.sdk.model.CancelTasksQuery;
 import com.meilisearch.sdk.model.TaskInfo;
 import com.meilisearch.sdk.model.TaskStatus;
 import com.meilisearch.sdk.model.TasksQuery;
+import com.midrange.scraper.data.HighWaterMarkRepository;
 import com.midrange.scraper.model.Constants;
 import com.midrange.scraper.model.Fields;
 import com.midrange.scraper.model.Page;
 import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -34,6 +37,7 @@ import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 @Slf4j
+@Service
 abstract class AbstractIndexer implements Indexer {
     @Getter(AccessLevel.PROTECTED)
     private boolean testMode;
@@ -53,12 +57,13 @@ abstract class AbstractIndexer implements Indexer {
     @Getter(AccessLevel.PROTECTED)
     private final String baseUrl;
 
-    @Getter(value = AccessLevel.PROTECTED, lazy = true)
-    private final PersistenceManager persistenceManager = createPersistenceManager();
-
     private final String searchUrl;
 
     private final String adminKey;
+
+    @Setter(AccessLevel.PROTECTED)
+    @Getter(AccessLevel.PROTECTED)
+    private HighWaterMarkRepository highWaterMarkRepository;
 
     protected AbstractIndexer() {
 
@@ -79,14 +84,6 @@ abstract class AbstractIndexer implements Indexer {
         pageParser = new PageParser(rootDir);
         searchUrl = msProperties.getProperty("SEARCH_URL");
         adminKey = msProperties.getProperty("ADMIN_KEY");
-    }
-
-    private PersistenceManager createPersistenceManager() {
-        if (showInfo()) {
-            log.atInfo()
-               .log("Creating persistence manager");
-        }
-        return new PersistenceManager(this);
     }
 
     @NotNull
@@ -134,8 +131,6 @@ abstract class AbstractIndexer implements Indexer {
             log.atInfo()
                .log("Shutting down indexer");
         }
-
-        getPersistenceManager().shutdown();
     }
 
     protected final boolean isIndexable(Path dir) {
@@ -298,7 +293,7 @@ abstract class AbstractIndexer implements Indexer {
 
         getIndex().addDocuments(documents);
 
-        getPersistenceManager().setLastMessageProcessed(lastPage);
+        getHighWaterMarkRepository().setLastMessageProcessed(lastPage);
 
         log.atInfo()
            .log("Added {} documents from {}/{}", items.size(), lastPage.listname(), lastPage.month());

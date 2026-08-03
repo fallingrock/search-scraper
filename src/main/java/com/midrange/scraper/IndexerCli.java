@@ -4,9 +4,15 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import com.beust.jcommander.JCommander;
 import com.beust.jcommander.ParameterException;
+import com.midrange.scraper.data.HighWaterMarkRepository;
 import com.midrange.scraper.model.*;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 import java.io.File;
 import java.io.RandomAccessFile;
@@ -15,7 +21,8 @@ import java.time.Instant;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Slf4j
-public class IndexerCli {
+@SpringBootApplication
+public class IndexerCli implements CommandLineRunner {
     private static final String COMMAND_ALL = "all";
     private static final String COMMAND_NEW = "new";
     private static final String COMMAND_SHOW = "show";
@@ -23,12 +30,24 @@ public class IndexerCli {
 
     private static final File LOCK_FILE = new File("indexer.lock");
 
+    private final HighWaterMarkRepository highWaterMarkRepository;
+
+    @Autowired
+    public IndexerCli(HighWaterMarkRepository highWaterMarkRepository) {
+        this.highWaterMarkRepository = highWaterMarkRepository;
+    }
+
     static void main(String... args) {
+        SpringApplication.run(IndexerCli.class, args);
+    }
+
+    @Override
+    public void run(String @NonNull ... args) {
 
         log.atInfo()
            .log("{} build {}", IndexerCli.class.toString(), Utility.getApplicationVersion());
 
-        AtomicBoolean lockAcquired = new AtomicBoolean(false);
+        var lockAcquired = new AtomicBoolean(false);
 
         try (var file = new RandomAccessFile(LOCK_FILE, "rw");
              var channel = file.getChannel();
@@ -82,6 +101,8 @@ public class IndexerCli {
                 case COMMAND_SETTINGS -> new IndexerSettings(commandSettings);
                 default -> throw new ParameterException("Unknown command");
             };
+
+            indexer.setHighWaterMarkRepository(highWaterMarkRepository);
 
             if (commandMain.isTestMode()) {
                 indexer.setTestMode();
