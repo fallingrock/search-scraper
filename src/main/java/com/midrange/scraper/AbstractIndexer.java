@@ -10,7 +10,6 @@ import com.meilisearch.sdk.model.TaskStatus;
 import com.meilisearch.sdk.model.TasksQuery;
 import com.midrange.scraper.data.HighWaterMarkRepository;
 import com.midrange.scraper.model.Constants;
-import com.midrange.scraper.model.Fields;
 import com.midrange.scraper.model.Page;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -18,7 +17,6 @@ import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.json.JSONArray;
-import org.json.JSONObject;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -135,18 +133,6 @@ abstract class AbstractIndexer implements Indexer {
 
     protected final boolean isIndexable(Path dir) {
         return Files.exists(dir.resolve(Constants.LIST_SENTINEL_FILE));
-    }
-
-    private static JSONObject convertPage(Page page) {
-        return new JSONObject().put(Fields.ID, page.key())
-                               .put(Fields.SUBJECT, page.subject())
-                               .put(Fields.LISTNAME, page.listname())
-                               .put(Fields.URL, page.url())
-                               .put(Fields.AUTHOR, page.author())
-                               .put(Fields.DATETIME, page.dateTime())
-                               .put(Fields.SEQUENCE, page.sequence())
-                               .put(Fields.YEAR, page.year())
-                               .put(Fields.BODY, page.body());
     }
 
     protected static final Comparator<Path> DIRECTORY_COMPARATOR = Comparator.comparing(Path::getFileName);
@@ -277,7 +263,7 @@ abstract class AbstractIndexer implements Indexer {
 
         var items = pages.stream()
                          .sorted(Comparator.comparing(Page::messageNumber))
-                         .map(AbstractIndexer::convertPage)
+                         .map(Page::toJson)
                          .toList();
 
         if (items.isEmpty()) {

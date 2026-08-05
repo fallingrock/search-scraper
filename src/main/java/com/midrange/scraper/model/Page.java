@@ -1,6 +1,7 @@
 package com.midrange.scraper.model;
 
 import lombok.NonNull;
+import org.json.JSONObject;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -50,6 +51,18 @@ public record Page(@NonNull String url, @NonNull String subject, @NonNull String
     private static final Comparator<Page> PAGE_COMPARATOR = Comparator.comparing(Page::listname)
                                                                       .thenComparing(Page::month)
                                                                       .thenComparing(Page::messageNumber);
+
+    public JSONObject toJson() {
+        return new JSONObject().put(Fields.ID, key())
+                               .put(Fields.SUBJECT, subject())
+                               .put(Fields.LISTNAME, listname())
+                               .put(Fields.URL, url())
+                               .put(Fields.AUTHOR, author())
+                               .put(Fields.DATETIME, dateTime())
+                               .put(Fields.SEQUENCE, sequence())
+                               .put(Fields.YEAR, year())
+                               .put(Fields.BODY, body());
+    }
 
     @Override
     public int compareTo(@NonNull Page other) {

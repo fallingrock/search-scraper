@@ -3,6 +3,7 @@ package com.midrange.scraper.data;
 import com.midrange.scraper.model.LastMessageProcessed;
 import com.midrange.scraper.model.Page;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -30,6 +31,7 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
     private static final RowMapper<LastMessageProcessed> lmpMapper = (ResultSet rs, int _) ->
             new LastMessageProcessed(rs.getString(1), rs.getInt(2), rs.getInt(3));
 
+    @Override
     public List<LastMessageProcessed> getLastMessagesProcessed() {
         return jdbcTemplate.query(GET_LAST_MESSAGES, lmpMapper);
     }
@@ -40,6 +42,7 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
             where LISTNAME = ?
             """;
 
+    @Override
     public LastMessageProcessed getLastMessageProcessed(String list) {
         List<LastMessageProcessed> onlyOneExpected = jdbcTemplate.query(GET_LAST_MESSAGE, lmpMapper, list);
 
@@ -64,11 +67,13 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
             """;
 
 
-    public void setLastMessageProcessed(Page page) {
+    @Override
+    public void setLastMessageProcessed(@NonNull Page page) {
         jdbcTemplate.update(UPDATE_LAST_MESSAGE, page.listname(), page.month(), page.messageNumber());
     }
 
-    public static final String DROP_SCHEMA = "DROP TABLE IF EXISTS SCRAPE_DATA";
+    private static final String DROP_SCHEMA = "DROP TABLE IF EXISTS SCRAPE_DATA";
+
     private static final String CREATE_TABLE_SQL = """
                 create table SCRAPE_DATA (
                 LISTNAME     CHARACTER VARYING(32) not null,
@@ -79,13 +84,15 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
             );
             """;
 
+    @Override
     public void create() {
         jdbcTemplate.execute(DROP_SCHEMA);
         jdbcTemplate.execute(CREATE_TABLE_SQL);
     }
 
-    public static final String TRUNCATE_COMMAND = "TRUNCATE TABLE SCRAPE_DATA";
+    private static final String TRUNCATE_COMMAND = "TRUNCATE TABLE SCRAPE_DATA";
 
+    @Override
     public void cleanDatabase() {
         log.atInfo()
            .log("Cleaning database");
