@@ -41,7 +41,11 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
             """;
 
     public LastMessageProcessed getLastMessageProcessed(String list) {
-        return jdbcTemplate.queryForObject(GET_LAST_MESSAGE, lmpMapper, list);
+        List<LastMessageProcessed> onlyOneExpected = jdbcTemplate.query(GET_LAST_MESSAGE, lmpMapper, list);
+
+        return onlyOneExpected.stream()
+                              .findFirst()
+                              .orElse(new LastMessageProcessed(list, 0, 0));
     }
 
     private static final String UPDATE_LAST_MESSAGE = """
