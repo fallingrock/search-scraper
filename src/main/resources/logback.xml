@@ -3,7 +3,7 @@
     <import class="ch.qos.logback.classic.encoder.PatternLayoutEncoder"/>
     <import class="ch.qos.logback.core.rolling.RollingFileAppender"/>
     <import class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy"/>
-
+    <statusListener class="ch.qos.logback.core.status.NopStatusListener"/>
     <property name="LOG_DIR" value="logs"/>
 
     <appender name="FILE" class="RollingFileAppender">
@@ -26,6 +26,8 @@
             <level>INFO</level>
         </filter>
     </appender>
+
+    <Logger name="com.zaxxer.hikari" level="OFF"/>
 
     <root level="debug">
         <appender-ref ref="FILE"/>

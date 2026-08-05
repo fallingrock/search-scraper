@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.PropertySource;
 
 import java.io.File;
 import java.io.RandomAccessFile;
@@ -22,6 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 @Slf4j
 @SpringBootApplication
+@PropertySource("classpath:application.properties")
 public class IndexerCli implements CommandLineRunner {
     private static final String COMMAND_ALL = "all";
     private static final String COMMAND_NEW = "new";
@@ -49,6 +51,20 @@ public class IndexerCli implements CommandLineRunner {
 
         var lockAcquired = new AtomicBoolean(false);
 
+        var commandMain = new CommandMain();
+        var commandNew = new CommandNew();
+        var commandAll = new CommandAll();
+        var commandShow = new CommandShow();
+        var commandSettings = new CommandSettings();
+
+        var commander = JCommander.newBuilder()
+                                  .addObject(commandMain)
+                                  .addCommand(COMMAND_NEW, commandNew)
+                                  .addCommand(COMMAND_ALL, commandAll)
+                                  .addCommand(COMMAND_SHOW, commandShow)
+                                  .addCommand(COMMAND_SETTINGS, commandSettings)
+                                  .build();
+
         try (var file = new RandomAccessFile(LOCK_FILE, "rw");
              var channel = file.getChannel();
              var lock = channel.tryLock()) {
@@ -60,19 +76,6 @@ public class IndexerCli implements CommandLineRunner {
 
             lockAcquired.set(true);
 
-            var commandMain = new CommandMain();
-            var commandNew = new CommandNew();
-            var commandAll = new CommandAll();
-            var commandShow = new CommandShow();
-            var commandSettings = new CommandSettings();
-
-            var commander = JCommander.newBuilder()
-                                      .addObject(commandMain)
-                                      .addCommand(COMMAND_NEW, commandNew)
-                                      .addCommand(COMMAND_ALL, commandAll)
-                                      .addCommand(COMMAND_SHOW, commandShow)
-                                      .addCommand(COMMAND_SETTINGS, commandSettings)
-                                      .build();
             commander.parse(args);
 
             var command = commander.getParsedCommand();
@@ -122,8 +125,7 @@ public class IndexerCli implements CommandLineRunner {
         } catch (ParameterException e) {
             log.atError()
                .log(e.getMessage());
-            e.getJCommander()
-             .usage();
+            commander.usage();
             System.exit(1);
         } catch (Exception e) {
             log.atError()
