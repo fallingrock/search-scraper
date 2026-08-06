@@ -6,7 +6,7 @@ import lombok.Getter;
 
 @Getter
 @Parameters(commandDescription = "Scrape only new files based on rss feed")
-public class CommandSettingsNew extends CommandSettingsUpdate {
+public class CommandParametersNew extends CommandParametersUpdate {
     @Parameter(names = "--clean", description = "Clear last process database rows")
     private boolean clean;
 }

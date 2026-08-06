@@ -6,7 +6,7 @@ import com.meilisearch.sdk.model.Pagination;
 import com.meilisearch.sdk.model.SwapIndexesParams;
 import com.meilisearch.sdk.model.TypoTolerance;
 import com.midrange.scraper.model.*;
-import com.midrange.scraper.model.settings.CommandSettingsAll;
+import com.midrange.scraper.model.settings.CommandParametersAll;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -27,9 +27,9 @@ public class IndexAll extends AbstractIndexer {
     private final AtomicInteger pageCounter = new AtomicInteger(0);
 
     @Getter
-    private final CommandSettingsAll updateSettings;
+    private final CommandParametersAll updateSettings;
 
-    public IndexAll(CommandSettingsAll updateSettings, ScraperConfig scraperConfig) {
+    public IndexAll(CommandParametersAll updateSettings, ScraperConfig scraperConfig) {
         super(scraperConfig);
         this.updateSettings = updateSettings;
     }

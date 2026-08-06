@@ -3,5 +3,5 @@ package com.midrange.scraper.model.settings;
 import com.beust.jcommander.Parameters;
 
 @Parameters(commandDescription = "Show last message processed")
-public class CommandSettingsShow {
+public class CommandParametersShow {
 }

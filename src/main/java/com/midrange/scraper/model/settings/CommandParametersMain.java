@@ -4,7 +4,7 @@ import com.beust.jcommander.Parameter;
 import lombok.Getter;
 
 @Getter
-public class CommandSettingsMain {
+public class CommandParametersMain {
     @Parameter(names = {"--help", "-h"}, help = true, description = "Show help")
     private boolean help;
 

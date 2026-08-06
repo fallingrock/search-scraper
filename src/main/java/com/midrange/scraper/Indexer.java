@@ -1,7 +1,7 @@
 package com.midrange.scraper;
 
 import com.midrange.scraper.data.HighWaterMarkRepository;
-import com.midrange.scraper.model.settings.CommandSettingsUpdate;
+import com.midrange.scraper.model.settings.CommandParametersUpdate;
 
 public interface Indexer {
     void setHighWaterMarkRepository(HighWaterMarkRepository highWaterMarkRepository);
@@ -22,7 +22,7 @@ public interface Indexer {
         return false;
     }
 
-    default CommandSettingsUpdate getUpdateSettings() {
+    default CommandParametersUpdate getUpdateSettings() {
         return null;
     }
 }

@@ -3,7 +3,7 @@ package com.midrange.scraper;
 import com.midrange.scraper.model.Constants;
 import com.midrange.scraper.model.Page;
 import com.midrange.scraper.model.ScraperConfig;
-import com.midrange.scraper.model.settings.CommandSettingsNew;
+import com.midrange.scraper.model.settings.CommandParametersNew;
 import com.rometools.rome.feed.synd.SyndEntry;
 import com.rometools.rome.feed.synd.SyndFeed;
 import com.rometools.rome.io.FeedException;
@@ -24,11 +24,11 @@ public class IndexNew extends AbstractIndexer {
     private final AtomicInteger pageCount = new AtomicInteger(0);
 
     @Getter
-    private final CommandSettingsNew updateSettings;
+    private final CommandParametersNew updateSettings;
 
     private final PageParser pageParser = getPageParser();
 
-    public IndexNew(CommandSettingsNew updateSettings, ScraperConfig scraperConfig) {
+    public IndexNew(CommandParametersNew updateSettings, ScraperConfig scraperConfig) {
         super(scraperConfig);
         this.updateSettings = updateSettings;
     }

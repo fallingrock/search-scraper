@@ -54,11 +54,11 @@ public class IndexerCli implements CommandLineRunner {
 
         var lockAcquired = new AtomicBoolean(false);
 
-        var commandMain = new CommandSettingsMain();
-        var commandNew = new CommandSettingsNew();
-        var commandAll = new CommandSettingsAll();
-        var commandShow = new CommandSettingsShow();
-        var commandSettings = new CommandSettings();
+        var commandMain = new CommandParametersMain();
+        var commandNew = new CommandParametersNew();
+        var commandAll = new CommandParametersAll();
+        var commandShow = new CommandParametersShow();
+        var commandSettings = new CommandParametersSettings();
 
         var commander = JCommander.newBuilder()
                                   .addObject(commandMain)

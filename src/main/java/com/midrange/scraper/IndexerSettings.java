@@ -6,18 +6,18 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.meilisearch.sdk.model.Settings;
 import com.midrange.scraper.model.ScraperConfig;
-import com.midrange.scraper.model.settings.CommandSettings;
+import com.midrange.scraper.model.settings.CommandParametersSettings;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class IndexerSettings extends AbstractIndexer {
 
     @SuppressWarnings({"unused", "FieldCanBeLocal"})
-    private final CommandSettings commandSettings;
+    private final CommandParametersSettings commandParametersSettings;
 
-    public IndexerSettings(CommandSettings commandSettings, ScraperConfig scraperConfig) {
+    public IndexerSettings(CommandParametersSettings commandParametersSettings, ScraperConfig scraperConfig) {
         super(scraperConfig);
-        this.commandSettings = commandSettings;
+        this.commandParametersSettings = commandParametersSettings;
     }
 
     @Override
@@ -37,7 +37,7 @@ public class IndexerSettings extends AbstractIndexer {
             var prettyJson = writer.writeValueAsString(settings);
             log.info("Settings:\n{}", prettyJson);
         } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
+            throw new IndexingException(e);
         }
 
     }
