@@ -74,6 +74,9 @@ abstract class AbstractIndexer implements Indexer {
         pageParser = new PageParser(rootDir);
         searchUrl = scraperConfig.getSearchUrl();
         adminKey = scraperConfig.getAdminKey();
+
+        log.atInfo()
+           .log("Using Meilisearch at {}", searchUrl);
     }
 
     @NotNull
@@ -85,7 +88,7 @@ abstract class AbstractIndexer implements Indexer {
 
         var config = new Config(searchUrl, adminKey);
 
-        Client newClient = new Client(config);
+        var newClient = new Client(config);
 
         if (!newClient.isHealthy()) {
             throw new HostHealthException(config.getHostUrl());
@@ -113,14 +116,6 @@ abstract class AbstractIndexer implements Indexer {
 
     private Index getListIndex() {
         return getClient().getIndex(Constants.INDEX_ID);
-    }
-
-    @Override
-    public void shutdown() {
-        if (showInfo()) {
-            log.atInfo()
-               .log("Shutting down indexer");
-        }
     }
 
     protected final boolean isIndexable(Path dir) {
@@ -269,9 +264,14 @@ abstract class AbstractIndexer implements Indexer {
                 .getJSONArray(0)
                 .toString();
 
-        getIndex().addDocuments(documents);
+        if (!isTestMode()) {
+            getIndex().addDocuments(documents);
 
-        getHighWaterMarkRepository().setLastMessageProcessed(lastPage);
+            getHighWaterMarkRepository().setLastMessageProcessed(lastPage);
+        } else {
+            log.atInfo()
+               .log("Test mode, not indexing");
+        }
 
         log.atInfo()
            .log("Added {} documents from {}/{}", items.size(), lastPage.listname(), lastPage.month());
@@ -281,6 +281,12 @@ abstract class AbstractIndexer implements Indexer {
      * Compact all indexes
      */
     protected final void compactIndex() {
+        if (isTestMode()) {
+            log.atInfo()
+               .log("Test mode, not compacting indexes");
+            return;
+        }
+
         var fragmentation = getFragmentation();
         if (fragmentation > Constants.MAX_FRAGMENTATION) {
             log.atInfo()

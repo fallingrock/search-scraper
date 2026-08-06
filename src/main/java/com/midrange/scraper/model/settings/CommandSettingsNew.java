@@ -1,4 +1,4 @@
-package com.midrange.scraper.model;
+package com.midrange.scraper.model.settings;
 
 import com.beust.jcommander.Parameter;
 import com.beust.jcommander.Parameters;
@@ -6,7 +6,7 @@ import lombok.Getter;
 
 @Getter
 @Parameters(commandDescription = "Scrape only new files based on rss feed")
-public class CommandNew {
+public class CommandSettingsNew extends CommandSettingsUpdate {
     @Parameter(names = "--clean", description = "Clear last process database rows")
     private boolean clean;
 }

@@ -1,4 +1,4 @@
-package com.midrange.scraper.model;
+package com.midrange.scraper.model.settings;
 
 import com.beust.jcommander.Parameters;
 

@@ -1,14 +1,15 @@
 package com.midrange.scraper;
 
-import com.midrange.scraper.model.CommandNew;
 import com.midrange.scraper.model.Constants;
 import com.midrange.scraper.model.Page;
 import com.midrange.scraper.model.ScraperConfig;
+import com.midrange.scraper.model.settings.CommandSettingsNew;
 import com.rometools.rome.feed.synd.SyndEntry;
 import com.rometools.rome.feed.synd.SyndFeed;
 import com.rometools.rome.io.FeedException;
 import com.rometools.rome.io.SyndFeedInput;
 import com.rometools.rome.io.XmlReader;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
@@ -22,18 +23,24 @@ public class IndexNew extends AbstractIndexer {
 
     private final AtomicInteger pageCount = new AtomicInteger(0);
 
-    private final CommandNew commandNew;
+    @Getter
+    private final CommandSettingsNew updateSettings;
 
     private final PageParser pageParser = getPageParser();
 
-    public IndexNew(CommandNew commandNew, ScraperConfig scraperConfig) {
+    public IndexNew(CommandSettingsNew updateSettings, ScraperConfig scraperConfig) {
         super(scraperConfig);
-        this.commandNew = commandNew;
+        this.updateSettings = updateSettings;
+    }
+
+    @Override
+    public boolean isUpdateFunction() {
+        return true;
     }
 
     @Override
     public void execute() {
-        if (commandNew.isClean()) {
+        if (updateSettings.isClean()) {
             getHighWaterMarkRepository().cleanDatabase();
         }
 
@@ -52,35 +59,40 @@ public class IndexNew extends AbstractIndexer {
 
     private void processList(Path path) {
         var rssFile = path.resolve(Constants.RSS_FILENAME);
-        if (Files.exists(rssFile)) {
-            var input = new SyndFeedInput();
-            SyndFeed feed;
-            try {
-                feed = input.build(new XmlReader(rssFile.toFile()));
-            } catch (FeedException | IOException e) {
-                throw new IndexingException(e);
-            }
 
-            var pages = feed.getEntries()
-                            .stream()
-                            .map(this::processRssEntry)
-                            .filter(excludePage)
-                            .sorted(Comparator.comparing(Page::messageNumber))
-                            .filter(this::pageNotIndexed)
-                            .toList();
-
-            if (pages.isEmpty()) {
-                log.atInfo()
-                   .log("No pages to index in {}", path);
-                return;
-            }
-
-            var pagesCount = pages.size();
+        if (!Files.exists(rssFile)) {
             log.atInfo()
-               .log("Indexing {} pages from {}", pagesCount, path);
-            pageCount.addAndGet(pagesCount);
-            indexPages(pages);
+               .log("No RSS file found in {}", path);
+            return;
         }
+
+        var input = new SyndFeedInput();
+        SyndFeed feed;
+        try {
+            feed = input.build(new XmlReader(rssFile.toFile()));
+        } catch (FeedException | IOException e) {
+            throw new IndexingException(e);
+        }
+
+        var pages = feed.getEntries()
+                        .stream()
+                        .map(this::processRssEntry)
+                        .filter(excludePage)
+                        .sorted(Comparator.comparing(Page::messageNumber))
+                        .filter(this::pageNotIndexed)
+                        .toList();
+
+        if (pages.isEmpty()) {
+            log.atInfo()
+               .log("No pages to index in {}", path);
+            return;
+        }
+
+        var pagesCount = pages.size();
+        log.atInfo()
+           .log("Indexing {} pages from {}", pagesCount, path);
+        pageCount.addAndGet(pagesCount);
+        indexPages(pages);
     }
 
     private boolean pageNotIndexed(Page page) {

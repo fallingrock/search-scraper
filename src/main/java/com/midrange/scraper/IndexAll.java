@@ -6,6 +6,8 @@ import com.meilisearch.sdk.model.Pagination;
 import com.meilisearch.sdk.model.SwapIndexesParams;
 import com.meilisearch.sdk.model.TypoTolerance;
 import com.midrange.scraper.model.*;
+import com.midrange.scraper.model.settings.CommandSettingsAll;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
@@ -24,12 +26,17 @@ public class IndexAll extends AbstractIndexer {
 
     private final AtomicInteger pageCounter = new AtomicInteger(0);
 
-    @SuppressWarnings({"unused", "FieldCanBeLocal"})
-    private final CommandAll commandAll;
+    @Getter
+    private final CommandSettingsAll updateSettings;
 
-    public IndexAll(CommandAll commandAll, ScraperConfig scraperConfig) {
+    public IndexAll(CommandSettingsAll updateSettings, ScraperConfig scraperConfig) {
         super(scraperConfig);
-        this.commandAll = commandAll;
+        this.updateSettings = updateSettings;
+    }
+
+    @Override
+    public boolean isUpdateFunction() {
+        return true;
     }
 
     private void setupIndex() {
@@ -212,9 +219,7 @@ public class IndexAll extends AbstractIndexer {
 
             if (!pages.isEmpty()) {
                 pageCounter.addAndGet(pages.size());
-                if (!isTestMode()) {
-                    indexPages(pages);
-                }
+                indexPages(pages);
             } else {
                 log.atInfo()
                    .log("No pages to index in {}", dir);

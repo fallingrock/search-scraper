@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -167,7 +168,7 @@ public final class ConfigurationData {
     private static Map<String, String[]> synonymGenerator(List<String> names) {
         return names.stream()
                     .collect(Collectors.toMap(
-                            key -> key,
+                            Function.identity(),
                             key -> names.stream()
                                         .filter(value -> !key.equals(value))
                                         .toArray(String[]::new)

@@ -1,7 +1,7 @@
 package com.midrange.scraper;
 
-import com.midrange.scraper.model.CommandShow;
 import com.midrange.scraper.model.ScraperConfig;
+import com.midrange.scraper.model.settings.CommandShow;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j

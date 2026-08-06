@@ -5,7 +5,8 @@ import ch.qos.logback.classic.Logger;
 import com.beust.jcommander.JCommander;
 import com.beust.jcommander.ParameterException;
 import com.midrange.scraper.data.HighWaterMarkRepository;
-import com.midrange.scraper.model.*;
+import com.midrange.scraper.model.ScraperConfig;
+import com.midrange.scraper.model.settings.*;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.slf4j.LoggerFactory;
@@ -53,9 +54,9 @@ public class IndexerCli implements CommandLineRunner {
 
         var lockAcquired = new AtomicBoolean(false);
 
-        var commandMain = new CommandMain();
-        var commandNew = new CommandNew();
-        var commandAll = new CommandAll();
+        var commandMain = new CommandSettingsMain();
+        var commandNew = new CommandSettingsNew();
+        var commandAll = new CommandSettingsAll();
         var commandShow = new CommandShow();
         var commandSettings = new CommandSettings();
 
@@ -109,8 +110,12 @@ public class IndexerCli implements CommandLineRunner {
 
             indexer.setHighWaterMarkRepository(highWaterMarkRepository);
 
-            if (commandMain.isTestMode()) {
-                indexer.setTestMode();
+            if (indexer.isUpdateFunction()) {
+                var settings = indexer.getUpdateSettings();
+                if (settings.isTestMode()) {
+                    indexer.setTestMode();
+                }
+
             }
 
             var start = Instant.now();
@@ -119,7 +124,7 @@ public class IndexerCli implements CommandLineRunner {
 
             if (indexer.showInfo()) {
                 var end = Instant.now();
-                Duration duration = Duration.between(start, end);
+                var duration = Duration.between(start, end);
 
                 log.atInfo()
                    .log("Index {} finished in {}", command, Utility.formatDuration(duration));
