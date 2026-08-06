@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.meilisearch.sdk.model.Settings;
 import com.midrange.scraper.model.CommandSettings;
+import com.midrange.scraper.model.ScraperConfig;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -14,7 +15,8 @@ public class IndexerSettings extends AbstractIndexer {
     @SuppressWarnings({"unused", "FieldCanBeLocal"})
     private final CommandSettings commandSettings;
 
-    public IndexerSettings(CommandSettings commandSettings) {
+    public IndexerSettings(CommandSettings commandSettings, ScraperConfig scraperConfig) {
+        super(scraperConfig);
         this.commandSettings = commandSettings;
     }
 

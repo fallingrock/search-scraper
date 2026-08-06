@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Slf4j
@@ -26,26 +27,27 @@ public class IndexAll extends AbstractIndexer {
     @SuppressWarnings({"unused", "FieldCanBeLocal"})
     private final CommandAll commandAll;
 
-    public IndexAll(CommandAll commandAll) {
+    public IndexAll(CommandAll commandAll, ScraperConfig scraperConfig) {
+        super(scraperConfig);
         this.commandAll = commandAll;
     }
 
     private void setupIndex() {
-        DateParser.getInstance()
-                  .deleteBadDateFile();
-
         log.atInfo()
            .log("Using Meilisearch version {}", getClient().getVersion());
 
         log.atInfo()
            .log("Setting up index");
 
+        DateParser.getInstance()
+                  .deleteBadDateFile();
+
         cancelTasks();
         waitForTasks();
 
         Arrays.stream(getClient().getIndexes()
                                  .getResults())
-              .filter(i -> Constants.TEMP_INDEX_ID.equals(i.getUid()))
+              .filter(IndexAll::isTempIndex)
               .findFirst()
               .ifPresent(this::deleteIndex);
 
@@ -58,8 +60,13 @@ public class IndexAll extends AbstractIndexer {
         log.atInfo()
            .log("Creating database");
         getHighWaterMarkRepository().create();
+
         log.atInfo()
-           .log("Database created");
+           .log("Index setup complete");
+    }
+
+    private static boolean isTempIndex(Index index) {
+        return Objects.equals(Constants.TEMP_INDEX_ID, index.getUid());
     }
 
     private void configureIndex() {

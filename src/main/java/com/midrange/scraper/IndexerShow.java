@@ -1,6 +1,7 @@
 package com.midrange.scraper;
 
 import com.midrange.scraper.model.CommandShow;
+import com.midrange.scraper.model.ScraperConfig;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -8,7 +9,8 @@ public class IndexerShow extends AbstractIndexer {
     @SuppressWarnings({"unused", "FieldCanBeLocal"})
     private final CommandShow commandShow;
 
-    public IndexerShow(CommandShow commandShow) {
+    public IndexerShow(CommandShow commandShow, ScraperConfig scraperConfig) {
+        super(scraperConfig);
         this.commandShow = commandShow;
     }
 

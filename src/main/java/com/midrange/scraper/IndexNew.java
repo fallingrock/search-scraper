@@ -3,6 +3,7 @@ package com.midrange.scraper;
 import com.midrange.scraper.model.CommandNew;
 import com.midrange.scraper.model.Constants;
 import com.midrange.scraper.model.Page;
+import com.midrange.scraper.model.ScraperConfig;
 import com.rometools.rome.feed.synd.SyndEntry;
 import com.rometools.rome.feed.synd.SyndFeed;
 import com.rometools.rome.io.FeedException;
@@ -23,16 +24,14 @@ public class IndexNew extends AbstractIndexer {
 
     private final CommandNew commandNew;
 
-//    private final PersistenceManager persistenceManager = getPersistenceManager();
-
     private final PageParser pageParser = getPageParser();
 
-    public IndexNew(CommandNew commandNew) {
+    public IndexNew(CommandNew commandNew, ScraperConfig scraperConfig) {
+        super(scraperConfig);
         this.commandNew = commandNew;
     }
 
     @Override
-//    @SneakyThrows
     public void execute() {
         if (commandNew.isClean()) {
             getHighWaterMarkRepository().cleanDatabase();
@@ -51,7 +50,6 @@ public class IndexNew extends AbstractIndexer {
         }
     }
 
-    //    @SneakyThrows
     private void processList(Path path) {
         var rssFile = path.resolve(Constants.RSS_FILENAME);
         if (Files.exists(rssFile)) {

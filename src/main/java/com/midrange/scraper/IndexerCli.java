@@ -33,10 +33,12 @@ public class IndexerCli implements CommandLineRunner {
     private static final File LOCK_FILE = new File("indexer.lock");
 
     private final HighWaterMarkRepository highWaterMarkRepository;
+    private final ScraperConfig scraperConfig;
 
     @Autowired
-    public IndexerCli(HighWaterMarkRepository highWaterMarkRepository) {
+    public IndexerCli(HighWaterMarkRepository highWaterMarkRepository, ScraperConfig scraperConfig) {
         this.highWaterMarkRepository = highWaterMarkRepository;
+        this.scraperConfig = scraperConfig;
     }
 
     static void main(String... args) {
@@ -98,10 +100,10 @@ public class IndexerCli implements CommandLineRunner {
             }
 
             Indexer indexer = switch (command) {
-                case COMMAND_ALL -> new IndexAll(commandAll);
-                case COMMAND_NEW -> new IndexNew(commandNew);
-                case COMMAND_SHOW -> new IndexerShow(commandShow);
-                case COMMAND_SETTINGS -> new IndexerSettings(commandSettings);
+                case COMMAND_ALL -> new IndexAll(commandAll, scraperConfig);
+                case COMMAND_NEW -> new IndexNew(commandNew, scraperConfig);
+                case COMMAND_SHOW -> new IndexerShow(commandShow, scraperConfig);
+                case COMMAND_SETTINGS -> new IndexerSettings(commandSettings, scraperConfig);
                 default -> throw new ParameterException("Unknown command");
             };
 

@@ -11,6 +11,7 @@ import com.meilisearch.sdk.model.TasksQuery;
 import com.midrange.scraper.data.HighWaterMarkRepository;
 import com.midrange.scraper.model.Constants;
 import com.midrange.scraper.model.Page;
+import com.midrange.scraper.model.ScraperConfig;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,7 +20,6 @@ import org.jetbrains.annotations.NotNull;
 import org.json.JSONArray;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -27,7 +27,6 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -63,25 +62,18 @@ abstract class AbstractIndexer implements Indexer {
     @Getter
     private HighWaterMarkRepository highWaterMarkRepository;
 
-    protected AbstractIndexer() {
+    protected AbstractIndexer(ScraperConfig scraperConfig) {
 
         if (showInfo()) {
             log.atInfo()
                .log("Loading configuration");
         }
 
-        Properties msProperties = new Properties();
-        try (var is = Files.newInputStream(Path.of(".env"))) {
-            msProperties.load(is);
-        } catch (IOException e) {
-            throw new IndexingException(e);
-        }
-
-        baseUrl = msProperties.getProperty("BASE_URL");
-        rootDir = Path.of(msProperties.getProperty("START_DIR"));
+        baseUrl = scraperConfig.getBaseUrl();
+        rootDir = Path.of(scraperConfig.getRootDir());
         pageParser = new PageParser(rootDir);
-        searchUrl = msProperties.getProperty("SEARCH_URL");
-        adminKey = msProperties.getProperty("ADMIN_KEY");
+        searchUrl = scraperConfig.getSearchUrl();
+        adminKey = scraperConfig.getAdminKey();
     }
 
     @NotNull

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Repository;
 import java.sql.ResultSet;
 import java.util.List;
 
+@SuppressWarnings("SqlResolve")
 @Slf4j
 @Repository
 public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
