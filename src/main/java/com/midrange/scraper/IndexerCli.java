@@ -57,7 +57,7 @@ public class IndexerCli implements CommandLineRunner {
         var commandMain = new CommandSettingsMain();
         var commandNew = new CommandSettingsNew();
         var commandAll = new CommandSettingsAll();
-        var commandShow = new CommandShow();
+        var commandShow = new CommandSettingsShow();
         var commandSettings = new CommandSettings();
 
         var commander = JCommander.newBuilder()
