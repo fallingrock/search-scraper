@@ -1,5 +1,13 @@
 package com.midrange.scraper.model;
 
+/**
+ * The Constants class provides a collection of static constant values
+ * used throughout the application. These constants include configuration
+ * values, filenames, and other global settings that remain unchanged.
+ * <p>
+ * This utility class is not intended to be instantiated and serves
+ * as a centralized location for shared static variables.
+ */
 public final class Constants {
 
     private Constants() {

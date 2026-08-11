@@ -17,11 +17,16 @@ import java.time.temporal.ChronoField;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 
+/**
+ * A utility class for parsing date strings into LocalDateTime objects using a variety of predefined
+ * formats. The class provides thread-safe access through singleton instantiation and maintains
+ * a list of custom formatters to handle diverse date patterns.
+ */
 @Slf4j
 public final class DateParser {
 
     private DateParser() {
-        // nothing
+        initialize();
     }
 
     private static DateParser dateParser;
@@ -39,7 +44,7 @@ public final class DateParser {
     @Getter
     private static class Formatter {
         private final DateTimeFormatter formatter;
-        private int useCount;
+        private long useCount;
 
         public Formatter(DateTimeFormatter formatter) {
             this.formatter = formatter.withResolverStyle(ResolverStyle.LENIENT);
@@ -58,13 +63,15 @@ public final class DateParser {
         }
     }
 
-    private static final List<Formatter> formatters = new ArrayList<>();
+    private final Set<Formatter> formatters = new TreeSet<>(Comparator.comparing(Formatter::getUseCount)
+                                                                      .reversed());
     private static final Map<String, String> TZ_REPLACEMENTS = new HashMap<>();
 
     private static final Path BAD_DATE_FILE = Path.of("bad-dates.txt");
 
     public void deleteBadDateFile() {
-        log.atInfo().log("Deleting bad date file");
+        log.atInfo()
+           .log("Deleting bad date file");
 
         try {
             Files.deleteIfExists(BAD_DATE_FILE);
@@ -73,9 +80,11 @@ public final class DateParser {
         }
     }
 
-    static {
+    private void initialize() {
         buildFormatters();
+    }
 
+    static {
         TZ_REPLACEMENTS.put("ARST", "America/Buenos_Aires");
         TZ_REPLACEMENTS.put("ART", "America/Argentina/Buenos_Aires");
         TZ_REPLACEMENTS.put("SMT", "+0400");
@@ -93,18 +102,26 @@ public final class DateParser {
         TZ_REPLACEMENTS.put(" (?:\\+|-)\\d{5,}.+", "");
         TZ_REPLACEMENTS.put("^[a-zA-Z]+,?\\s?", "");
         TZ_REPLACEMENTS.put("(\\d{1,2} \\w{3} \\d{4} \\d{1,2}:\\d\\d:\\d\\d) (\\d{4})", "$1 +$2");
-//        TZ_REPLACEMENTS.put("(\\d{1,2} \\w{3} \\d{4} \\d{1,2}:\\d\\d(?:\\:\\d\\d)?)\\s?(?:am|pm)", "$1:00");
     }
 
+    /**
+     * Parses a given date string, attempting to match it to various predefined date formats.
+     * If a match is found, the string is converted into a {@link LocalDateTime} object.
+     * If no match is found, a predefined invalid date constant is returned.
+     *
+     * @param dateIn the date string to parse; must not be null
+     * @return a {@link LocalDateTime} object representing the parsed date if successful,
+     * or a predefined invalid date constant if parsing fails
+     */
     public LocalDateTime parseDate(String dateIn) {
 
         var dateHolder = new AtomicReference<>(dateIn);
 
-        TZ_REPLACEMENTS.forEach((s, t) -> dateHolder.set(dateHolder.get().replaceAll(s, t).trim()));
+        TZ_REPLACEMENTS.forEach((s, t) -> dateHolder.set(dateHolder.get()
+                                                                   .replaceAll(s, t)
+                                                                   .trim()));
 
         var dateToParse = dateHolder.get();
-
-        formatters.sort(Comparator.comparing(Formatter::getUseCount).reversed());
 
         for (Formatter formatter : formatters) {
             try {
@@ -112,7 +129,8 @@ public final class DateParser {
                 formatter.used();
                 return zonedDateTime;
             } catch (DateTimeParseException e) {
-                log.atTrace().log(e.getMessage());
+                log.atTrace()
+                   .log(e.getMessage());
             }
         }
 
@@ -123,7 +141,8 @@ public final class DateParser {
 
     private void logInvalidDate(String dateIn) {
 
-        log.atDebug().log("Invalid date format: {}", dateIn);
+        log.atDebug()
+           .log("Invalid date format: {}", dateIn);
         try {
             if (Files.notExists(BAD_DATE_FILE)) {
                 log.info("File {} does not exist, creating", BAD_DATE_FILE);
@@ -132,27 +151,50 @@ public final class DateParser {
 
             Files.writeString(BAD_DATE_FILE, dateIn + '\n', StandardOpenOption.APPEND);
         } catch (IOException e) {
-            log.atError().log("Error while writing badDateFile.txt", e);
+            log.atError()
+               .log("Error while writing badDateFile.txt", e);
         }
     }
 
     public static final String ZONE_SPEC = "[,][ O][ Z][[ ]z][[ ]X][[ ]x]";
 
-    private static void buildFormatters() {
+    private void buildFormatters() {
 
         formatters.add(new Formatter(DateTimeFormatter.RFC_1123_DATE_TIME));
         formatters.add(new Formatter(new DateTimeFormatterBuilder()
-                .optionalStart().appendPattern("EEE").appendLiteral(", ").optionalEnd()
+                .optionalStart()
+                .appendPattern("EEE")
+                .appendLiteral(", ")
+                .optionalEnd()
                 .appendPattern("d MMM ")
-                .optionalStart().appendPattern("yyyy").optionalEnd()
-                .optionalStart().appendValueReduced(ChronoField.YEAR, 2, 2, 1900).optionalEnd()
+                .optionalStart()
+                .appendPattern("yyyy")
+                .optionalEnd()
+                .optionalStart()
+                .appendValueReduced(ChronoField.YEAR, 2, 2, 1900)
+                .optionalEnd()
                 .appendLiteral(' ')
                 .appendPattern("H:mm")
-                .optionalStart().appendLiteral(':').appendPattern("ss").optionalEnd()
+                .optionalStart()
+                .appendLiteral(':')
+                .appendPattern("ss")
+                .optionalEnd()
                 // zone offset
-                .optionalStart().appendLiteral(' ').appendPattern("Z").optionalEnd()
+                .optionalStart()
+                .appendLiteral(' ')
+                .appendPattern("Z")
+                .optionalEnd()
                 // zone name, with optional paren
-                .optionalStart().appendLiteral(' ').optionalStart().appendLiteral('(').optionalEnd().appendPattern("z").optionalStart().appendLiteral(')').optionalEnd().optionalEnd()
+                .optionalStart()
+                .appendLiteral(' ')
+                .optionalStart()
+                .appendLiteral('(')
+                .optionalEnd()
+                .appendPattern("z")
+                .optionalStart()
+                .appendLiteral(')')
+                .optionalEnd()
+                .optionalEnd()
                 .parseDefaulting(ChronoField.OFFSET_SECONDS, 0) // assume UTC if no zone
                 .toFormatter(Locale.ENGLISH)
         ));

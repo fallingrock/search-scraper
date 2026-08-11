@@ -3,27 +3,25 @@ package com.midrange.scraper.model;
 import lombok.Getter;
 
 import java.text.MessageFormat;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 public final class ConfigurationData {
     @Getter
-    private final Map<String, String[]> synonyms = new HashMap<>();
+    private final Map<String, String[]> synonyms = new TreeMap<>();
 
     private static final List<String> RELEASE_FORMATS = List.of("{0}.{1}", "V{0}R{1}");
     private static final List<String> SYSTEM_FORMATS = List.of("S/{0}", "System/{0}", "Sys/{0}", "S{0}");
+    private static final List<String> ARCH_FORMATS = List.of("{0}bit", "{0} bit");
 
     private static final List<String> IBMI_NAMES = List.of("IBM i", "IBMi", "AS/400", "AS400", "System i", "Systemi", "iSeries");
-    private static final List<String> S36_NAMES = systemGenerator(36);
-    private static final List<String> S38_NAMES = systemGenerator(38);
-    private static final List<String> S34_NAMES = systemGenerator(34);
-    private static final List<String> ARCH_64_NAMES = List.of("64bit", "64 bit");
-    private static final List<String> ARCH_32_NAMES = List.of("32bit", "32 bit");
+    private static final List<String> S36_NAMES = listFormater(SYSTEM_FORMATS, 36);
+    private static final List<String> S38_NAMES = listFormater(SYSTEM_FORMATS, 38);
+    private static final List<String> S34_NAMES = listFormater(SYSTEM_FORMATS, 34);
+    private static final List<String> ARCH_64_NAMES = listFormater(ARCH_FORMATS, 64);
+    private static final List<String> ARCH_32_NAMES = listFormater(ARCH_FORMATS, 32);
 
     public ConfigurationData() {
         populateConfiguration();
@@ -38,7 +36,7 @@ public final class ConfigurationData {
         synonyms.putAll(synonymGenerator(ARCH_64_NAMES));
         synonyms.putAll(synonymGenerator(ARCH_32_NAMES));
 
-        var releases = new HashMap<String, String[]>();
+        var releases = new TreeMap<String, String[]>();
         releases.putAll(releaseGenerator(1, 1, 3));
         releases.putAll(releaseGenerator(2, 1, 3));
         releases.putAll(releaseGenerator(3, 1, 2));
@@ -144,16 +142,14 @@ public final class ConfigurationData {
     };
 
     private static Map<String, String[]> releaseGenerator(int major, int minor) {
-        var releaseNames = RELEASE_FORMATS.stream()
-                                          .map(format -> MessageFormat.format(format, major, minor))
-                                          .toList();
+        var releaseNames = listFormater(RELEASE_FORMATS, major, minor);
         return synonymGenerator(releaseNames);
     }
 
-    private static List<String> systemGenerator(int model) {
-        return SYSTEM_FORMATS.stream()
-                             .map(format -> MessageFormat.format(format, model))
-                             .toList();
+    private static List<String> listFormater(List<String> formats, Object... values) {
+        return formats.stream()
+                      .map(format -> MessageFormat.format(format, values))
+                      .toList();
     }
 
     private static Map<String, String[]> releaseGenerator(int major, int minorFrom, int minorTo) {
@@ -166,12 +162,14 @@ public final class ConfigurationData {
     }
 
     private static Map<String, String[]> synonymGenerator(List<String> names) {
+        var synonyms = names.toArray(String[]::new);
+
         return names.stream()
                     .collect(Collectors.toMap(
                             Function.identity(),
-                            key -> names.stream()
-                                        .filter(value -> !key.equals(value))
-                                        .toArray(String[]::new)
+                            name -> Arrays.stream(synonyms)
+                                          .filter(synonym -> !Objects.equals(name, synonym))
+                                          .toArray(String[]::new)
                     ));
     }
 }

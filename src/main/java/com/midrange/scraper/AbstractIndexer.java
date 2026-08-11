@@ -291,16 +291,15 @@ abstract class AbstractIndexer implements Indexer {
         if (fragmentation > Constants.MAX_FRAGMENTATION) {
             log.atInfo()
                .log("Database fragmentation is {}%", fragmentation);
-            //noinspection CodeBlock2Expr
-            runTimedFunction("Compacting indexes", () -> {
-                Arrays.stream(getClient().getIndexes()
-                                         .getResults())
-                      .forEach(index -> {
-                          log.atInfo()
-                             .log("\tCompacting index '{}'", index.getUid());
-                          waitForTask(index.compact());
-                      });
-            });
+
+            runTimedFunction("Compacting indexes", () ->
+                    Arrays.stream(getClient().getIndexes()
+                                             .getResults())
+                          .forEach(index -> {
+                              log.atInfo()
+                                 .log("\tCompacting index '{}'", index.getUid());
+                              waitForTask(index.compact());
+                          }));
             log.atInfo()
                .log("Database fragmentation is now {}%", getFragmentation());
         }

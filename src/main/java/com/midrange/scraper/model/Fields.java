@@ -1,5 +1,13 @@
 package com.midrange.scraper.model;
 
+/**
+ * The Fields class provides a set of static constants that represent
+ * commonly used field names for accessing and manipulating data across
+ * various components of the application.
+ * <p>
+ * This utility class contains only public static final fields and cannot
+ * be instantiated.
+ */
 public final class Fields {
     private Fields() {
         // nothing

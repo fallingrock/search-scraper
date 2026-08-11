@@ -7,6 +7,15 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.regex.Pattern;
 
+/**
+ * Represents a page with metadata and content, typically retrieved from
+ * a web-based source. This record includes details such as the page URL,
+ * the subject of the page, its content, author information, and the date
+ * and time when the page was created.
+ * <p>
+ * The `Page` class implements the {@code Comparable<Page>} interface, allowing
+ * instances to be sorted based on list name, month, and message number.
+ */
 public record Page(@NonNull String url, @NonNull String subject, @NonNull String body, @NonNull String author,
                    @NonNull LocalDateTime dateTime)
         implements Comparable<Page> {
