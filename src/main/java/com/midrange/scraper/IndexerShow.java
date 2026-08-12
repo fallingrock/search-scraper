@@ -16,7 +16,6 @@ public class IndexerShow extends AbstractIndexer {
 
     @Override
     public void execute() {
-
         getHighWaterMarkRepository().getLastMessagesProcessed()
                                     .forEach(l -> log.atInfo()
                                                      .log("{}: month {}, message {}",

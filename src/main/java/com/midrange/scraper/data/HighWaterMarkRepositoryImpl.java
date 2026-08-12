@@ -5,8 +5,10 @@ import com.midrange.scraper.model.Page;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.stereotype.Repository;
 
 import java.sql.ResultSet;
@@ -17,11 +19,11 @@ import java.util.List;
 @Repository
 public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
 
-    private final JdbcTemplate jdbcTemplate;
+    private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
     @Autowired
-    public HighWaterMarkRepositoryImpl(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public HighWaterMarkRepositoryImpl(NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
+        this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
     }
 
     private static final String GET_LAST_MESSAGES = """
@@ -34,26 +36,27 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
 
     @Override
     public List<LastMessageProcessed> getLastMessagesProcessed() {
-        return jdbcTemplate.query(GET_LAST_MESSAGES, lmpMapper);
+        return namedParameterJdbcTemplate.query(GET_LAST_MESSAGES, lmpMapper);
     }
 
     private static final String GET_LAST_MESSAGE = """
             SELECT listname,last_month,last_message
             FROM SCRAPE_DATA
-            where LISTNAME = ?
+            where LISTNAME = :listname
             """;
 
     @Override
     public LastMessageProcessed getLastMessageProcessed(String list) {
-        return jdbcTemplate.query(GET_LAST_MESSAGE, lmpMapper, list)
-                           .stream()
-                           .findFirst()
-                           .orElse(new LastMessageProcessed(list, 0, 0));
+        SqlParameterSource parms = new MapSqlParameterSource("listname", list);
+        return namedParameterJdbcTemplate.query(GET_LAST_MESSAGE, parms, lmpMapper)
+                                         .stream()
+                                         .findFirst()
+                                         .orElse(new LastMessageProcessed(list, 0, 0));
     }
 
     private static final String UPDATE_LAST_MESSAGE = """
             MERGE INTO SCRAPE_DATA AS target
-            USING (VALUES (?, ?, ?)) AS source (listname, LAST_MONTH, LAST_MESSAGE)
+            USING (VALUES (:listname, :month, :message)) AS source (listname, LAST_MONTH, LAST_MESSAGE)
             ON target.listname = source.listname
             WHEN NOT MATCHED THEN
                 INSERT (listname, LAST_MONTH, LAST_MESSAGE)
@@ -69,7 +72,12 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
 
     @Override
     public void setLastMessageProcessed(@NonNull Page page) {
-        jdbcTemplate.update(UPDATE_LAST_MESSAGE, page.listname(), page.month(), page.messageNumber());
+        SqlParameterSource params = new MapSqlParameterSource()
+                .addValue("listname", page.listname())
+                .addValue("month", page.month())
+                .addValue("message", page.messageNumber());
+
+        namedParameterJdbcTemplate.update(UPDATE_LAST_MESSAGE, params);
     }
 
     private static final String DROP_SCHEMA = "DROP TABLE IF EXISTS SCRAPE_DATA";
@@ -86,6 +94,7 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
 
     @Override
     public void create() {
+        var jdbcTemplate = namedParameterJdbcTemplate.getJdbcOperations();
         jdbcTemplate.execute(DROP_SCHEMA);
         jdbcTemplate.execute(CREATE_TABLE_SQL);
     }
@@ -96,6 +105,7 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
     public void cleanDatabase() {
         log.atInfo()
            .log("Cleaning database");
+        var jdbcTemplate = namedParameterJdbcTemplate.getJdbcOperations();
         jdbcTemplate.execute(TRUNCATE_COMMAND);
     }
 

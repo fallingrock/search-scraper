@@ -45,7 +45,8 @@ public class PageParser {
             var fromName = sanitizeAuthor(headers.get("from"));
             var msgDate = parseDate(headers.get("date"));
 
-            var url = basePath.relativize(filePath).toString();
+            var url = basePath.relativize(filePath)
+                              .toString();
 
             var body = extractBody(document);
 
@@ -86,13 +87,13 @@ public class PageParser {
                           .replace('\n', ' ');
     }
 
-    @NotNull
     private static Map<String, String> extractHeaders(Document document) {
         return document.select("table#header-table ul li")
                        .stream()
                        .map(Element::text)
                        .map(h -> h.split(":", 2))
-                       .filter(h -> HEADERS_PATTERN.matcher(h[0]).matches())
+                       .filter(h -> HEADERS_PATTERN.matcher(h[0])
+                                                   .matches())
                        .collect(Collectors.toMap(
                                h -> h[0].toLowerCase(),
                                h -> h[1].trim(),
@@ -120,7 +121,8 @@ public class PageParser {
     private static final Pattern MSG_EXP = Pattern.compile("msg\\d{5}\\.html");
 
     public static boolean isMessageFile(Path f) {
-        var m = MSG_EXP.matcher(f.getFileName().toString());
+        var m = MSG_EXP.matcher(f.getFileName()
+                                 .toString());
         return m.matches();
     }
 

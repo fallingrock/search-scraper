@@ -16,7 +16,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.jetbrains.annotations.NotNull;
 import org.json.JSONArray;
 import org.springframework.stereotype.Service;
 
@@ -75,23 +74,18 @@ abstract class AbstractIndexer implements Indexer {
         searchUrl = scraperConfig.getSearchUrl();
         adminKey = scraperConfig.getAdminKey();
 
-        log.atInfo()
-           .log("Using Meilisearch at {}", searchUrl);
     }
 
-    @NotNull
     private Client createClient() {
         if (showInfo()) {
             log.atInfo()
-               .log("Creating client");
+               .log("Connecting to host at {}", searchUrl);
         }
 
-        var config = new Config(searchUrl, adminKey);
-
-        var newClient = new Client(config);
+        var newClient = new Client(new Config(searchUrl, adminKey));
 
         if (!newClient.isHealthy()) {
-            throw new HostHealthException(config.getHostUrl());
+            throw new HostHealthException(searchUrl);
         }
 
         return newClient;
