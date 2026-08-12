@@ -28,6 +28,7 @@
     </appender>
 
     <Logger name="com.zaxxer.hikari" level="OFF"/>
+    <Logger name="org.springframework" level="INFO"/>
 
     <root level="debug">
         <appender-ref ref="FILE"/>
