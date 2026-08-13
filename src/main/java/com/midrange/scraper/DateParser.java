@@ -63,8 +63,8 @@ public final class DateParser {
         }
     }
 
-    private final Set<Formatter> formatters = new TreeSet<>(Comparator.comparing(Formatter::getUseCount)
-                                                                      .reversed());
+    private final List<Formatter> formatters = new ArrayList<>();
+
     private static final Map<String, String> TZ_REPLACEMENTS = new HashMap<>();
 
     private static final Path BAD_DATE_FILE = Path.of("bad-dates.txt");
@@ -122,6 +122,9 @@ public final class DateParser {
                                                                    .trim()));
 
         var dateToParse = dateHolder.get();
+
+        formatters.sort(Comparator.comparing(Formatter::getUseCount)
+                                  .reversed());
 
         for (Formatter formatter : formatters) {
             try {
