@@ -49,10 +49,19 @@ public class ScraperConfig {
     private String searchUrl;
     @Value("${ADMIN_KEY}")
     private String adminKey;
+    @Value("${EMBEDDER_URL}")
+    private String embedderUrl;
+    @Value("${EMBEDDER_KEY}")
+    private String embedderKey;
+    @Value("${EMBEDDER_MODEL}")
+    private String embedderModel;
 
     @Autowired
     public ScraperConfig(Environment env) {
         this.env = env;
     }
 
+    public boolean isEmbedderConfigured() {
+        return embedderKey != null && embedderUrl != null;
+    }
 }

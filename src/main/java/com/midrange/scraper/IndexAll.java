@@ -1,10 +1,7 @@
 package com.midrange.scraper;
 
 import com.meilisearch.sdk.Index;
-import com.meilisearch.sdk.model.FilterableAttributesConfig;
-import com.meilisearch.sdk.model.Pagination;
-import com.meilisearch.sdk.model.SwapIndexesParams;
-import com.meilisearch.sdk.model.TypoTolerance;
+import com.meilisearch.sdk.model.*;
 import com.midrange.scraper.model.*;
 import com.midrange.scraper.model.settings.CommandParametersAll;
 import lombok.Getter;
@@ -13,10 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Slf4j
@@ -99,11 +93,35 @@ public class IndexAll extends AbstractIndexer {
                 .setPagination(new Pagination(1000))
                 .setFilterableAttributesConfig(getFilterableAttributesConfig())
                 .setTypoTolerance(typoTolerance)
-                .setNonSeparatorTokens(configData.getNonSeperatorTokens());
+                .setNonSeparatorTokens(configData.getNonSeperatorTokens())
+                .setEmbedders(createEmbedders());
 
         index.updateSettings(settings);
         log.atInfo()
            .log("Temp index configured");
+    }
+
+    private static final String DOC_TEMPLATE = """
+            A message from {{doc.author}} in {{doc.listname}}: {{doc.subject}} {{doc.body}}
+            """;
+
+    private HashMap<String, Embedder> createEmbedders() {
+        var scraperConfig = getScraperConfig();
+
+        if (!scraperConfig.isEmbedderConfigured()) {
+            return new HashMap<>();
+        }
+
+        Embedder embedder = Embedder.builder()
+                                    .model(scraperConfig.getEmbedderModel())
+                                    .source(EmbedderSource.OLLAMA)
+                                    .url(scraperConfig.getEmbedderUrl())
+                                    .documentTemplate(DOC_TEMPLATE)
+                                    .documentTemplateMaxBytes(4096)
+                                    .apiKey(scraperConfig.getEmbedderKey())
+                                    .build();
+
+        return new HashMap<>(Map.of("default", embedder));
     }
 
     private FilterableAttributesConfig[] getFilterableAttributesConfig() {
@@ -159,6 +177,13 @@ public class IndexAll extends AbstractIndexer {
            .log("{} pages indexed", pageCounter.get());
 
         completeIndexing();
+    }
+
+    @Override
+    // TODO: Remove before committing
+    protected boolean isIndexable(Path dir) {
+        return dir.toString()
+                  .contains("pctech");
     }
 
     private void completeIndexing() {

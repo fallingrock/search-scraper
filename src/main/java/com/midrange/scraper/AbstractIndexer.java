@@ -36,6 +36,8 @@ import java.util.regex.Pattern;
 @Service
 abstract class AbstractIndexer implements Indexer {
     @Getter(AccessLevel.PROTECTED)
+    private final ScraperConfig scraperConfig;
+    @Getter(AccessLevel.PROTECTED)
     private boolean testMode;
 
     @Getter(AccessLevel.PROTECTED)
@@ -62,6 +64,8 @@ abstract class AbstractIndexer implements Indexer {
     private HighWaterMarkRepository highWaterMarkRepository;
 
     protected AbstractIndexer(ScraperConfig scraperConfig) {
+
+        this.scraperConfig = scraperConfig;
 
         if (showInfo()) {
             log.atInfo()
@@ -112,7 +116,7 @@ abstract class AbstractIndexer implements Indexer {
         return getClient().getIndex(Constants.INDEX_ID);
     }
 
-    protected final boolean isIndexable(Path dir) {
+    protected boolean isIndexable(Path dir) {
         return Files.exists(dir.resolve(Constants.LIST_SENTINEL_FILE));
     }
 
