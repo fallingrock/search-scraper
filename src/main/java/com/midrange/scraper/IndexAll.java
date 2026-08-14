@@ -1,10 +1,7 @@
 package com.midrange.scraper;
 
 import com.meilisearch.sdk.Index;
-import com.meilisearch.sdk.model.FilterableAttributesConfig;
-import com.meilisearch.sdk.model.Pagination;
 import com.meilisearch.sdk.model.SwapIndexesParams;
-import com.meilisearch.sdk.model.TypoTolerance;
 import com.midrange.scraper.model.*;
 import com.midrange.scraper.model.settings.CommandParametersAll;
 import lombok.Getter;
@@ -15,7 +12,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -62,7 +58,12 @@ public class IndexAll extends AbstractIndexer {
            .log("Creating new temp index");
         waitForTask(getClient().createIndex(Constants.TEMP_INDEX_ID, Fields.ID));
 
-        configureIndex();
+        var settingsBuilder = new MeilisearchSettings(tempIndex);
+
+        tempIndex.updateSettings(settingsBuilder.getSettings());
+
+        log.atInfo()
+           .log("Temp index configured");
 
         log.atInfo()
            .log("Creating database");
@@ -74,61 +75,6 @@ public class IndexAll extends AbstractIndexer {
 
     private static boolean isTempIndex(Index index) {
         return Objects.equals(Constants.TEMP_INDEX_ID, index.getUid());
-    }
-
-    private void configureIndex() {
-        log.atInfo()
-           .log("Configuring temp index");
-        var configData = new ConfigurationData();
-
-        var typoTolerance = new TypoTolerance()
-                .setEnabled(false);
-
-        var index = getIndex();
-
-        var settings = index.getSettings();
-
-        settings.setDictionary(configData.getDictionary())
-                .setStopWords(configData.getStopWords())
-                .setSearchableAttributes(configData.getSearchableAttributes())
-                .setSortableAttributes(configData.getSortableAttributes())
-                .setFilterableAttributes(configData.getFilterableAttributes())
-                .setDistinctAttribute(configData.getDistinctAttributes())
-                .setSynonyms(new HashMap<>(configData.getSynonyms()))
-                .setSearchCutoffMs(1500)
-                .setPagination(new Pagination(1000))
-                .setFilterableAttributesConfig(getFilterableAttributesConfig())
-                .setTypoTolerance(typoTolerance)
-                .setNonSeparatorTokens(configData.getNonSeperatorTokens());
-
-        index.updateSettings(settings);
-        log.atInfo()
-           .log("Temp index configured");
-    }
-
-    private FilterableAttributesConfig[] getFilterableAttributesConfig() {
-
-        var listnameAttributesConfig = new FilterableAttributesBuilder(Fields.LISTNAME)
-                .withComparison(false)
-                .withEquality(true)
-                .withFacetSearch(true)
-                .build();
-
-        var timestampAttributesConfig = new FilterableAttributesBuilder(Fields.SEQUENCE)
-                .withComparison(true)
-                .withEquality(false)
-                .withFacetSearch(false)
-                .build();
-
-        var yearAttributesConfig = new FilterableAttributesBuilder(Fields.YEAR)
-                .withComparison(true)
-                .withEquality(true)
-                .withFacetSearch(true)
-                .build();
-
-
-        return new FilterableAttributesConfig[]{listnameAttributesConfig,
-                timestampAttributesConfig, yearAttributesConfig};
     }
 
     @Override

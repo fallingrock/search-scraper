@@ -62,7 +62,7 @@ public final class ConfigurationData {
     private String[] dictionary;
 
     @Getter
-    final private String[] nonSeperatorTokens = {
+    final private String[] nonSeparatorTokens = {
             "%",
             "/",
             "$",

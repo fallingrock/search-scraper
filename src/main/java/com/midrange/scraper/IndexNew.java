@@ -61,7 +61,7 @@ public class IndexNew extends AbstractIndexer {
         var rssFile = path.resolve(Constants.RSS_FILENAME);
 
         if (!Files.exists(rssFile)) {
-            log.atInfo()
+            log.atDebug()
                .log("No RSS file found in {}", path);
             return;
         }
