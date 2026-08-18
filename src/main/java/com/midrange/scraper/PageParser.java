@@ -9,6 +9,7 @@ import org.jsoup.nodes.Element;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -58,6 +59,8 @@ public class PageParser {
 
     private static final Pattern MHONARC_EXP = Pattern.compile("<!--X-.+-->");
 
+    private static final List<String> HTML_TAGS_TO_REMOVE = List.of("blockquote", "a", "br");
+
     /**
      * Extracts the body content from the provided HTML {@code Document}. This method
      * selects the content within the element with the ID "msgbody", removes any
@@ -71,16 +74,10 @@ public class PageParser {
     @NotNull
     private static String extractBody(Document document) {
         var bodyDoc = document.select("#msgbody");
-        bodyDoc.select("blockquote")
-               .remove();
 
-        // remove all links
-        bodyDoc.select("a")
-               .remove();
-
-        // remove all line breaks
-        bodyDoc.select("br")
-               .remove();
+        // remove all unneeded html tags
+        HTML_TAGS_TO_REMOVE.forEach(t -> bodyDoc.select(t)
+                                                .remove());
 
         return MHONARC_EXP.matcher(bodyDoc.text())
                           .replaceAll("")

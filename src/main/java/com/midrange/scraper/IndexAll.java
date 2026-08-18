@@ -58,6 +58,8 @@ public class IndexAll extends AbstractIndexer {
            .log("Creating new temp index");
         waitForTask(getClient().createIndex(Constants.TEMP_INDEX_ID, Fields.ID));
 
+        tempIndex = getIndex();
+
         var settingsBuilder = new MeilisearchSettings(tempIndex);
 
         tempIndex.updateSettings(settingsBuilder.getSettings());
