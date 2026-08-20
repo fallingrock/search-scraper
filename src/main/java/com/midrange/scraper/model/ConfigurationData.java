@@ -4,9 +4,9 @@ import lombok.Getter;
 
 import java.text.MessageFormat;
 import java.util.*;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+
+import static net.fallingrock.msutil.SynonymUtils.synonymGenerator;
 
 public final class ConfigurationData {
     @Getter
@@ -159,17 +159,5 @@ public final class ConfigurationData {
                  .forEach(releases::putAll);
 
         return releases;
-    }
-
-    private static Map<String, String[]> synonymGenerator(List<String> names) {
-        var synonyms = names.toArray(String[]::new);
-
-        return names.stream()
-                    .collect(Collectors.toMap(
-                            Function.identity(),
-                            name -> Arrays.stream(synonyms)
-                                          .filter(synonym -> !Objects.equals(name, synonym))
-                                          .toArray(String[]::new)
-                    ));
     }
 }

@@ -10,8 +10,8 @@ group = 'com.midrange.scraper'
 version = '1.0-SNAPSHOT'
 
 repositories {
-    mavenCentral()
     mavenLocal()
+    mavenCentral()
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -20,6 +20,7 @@ tasks.withType(JavaCompile).configureEach {
 
 dependencies {
     implementation 'com.meilisearch.sdk:meilisearch-java:latest.release'
+    implementation 'net.fallingrock.msutil:meilisearch-util:0.1-SNAPSHOT'
     implementation 'org.json:json:20260814'
     implementation 'com.rometools:rome:2.1.0'
     implementation 'org.jsoup:jsoup:1.23.1'

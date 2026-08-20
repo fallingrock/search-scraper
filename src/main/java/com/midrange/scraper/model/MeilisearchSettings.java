@@ -6,6 +6,7 @@ import com.meilisearch.sdk.model.Pagination;
 import com.meilisearch.sdk.model.Settings;
 import com.meilisearch.sdk.model.TypoTolerance;
 import lombok.RequiredArgsConstructor;
+import net.fallingrock.msutil.FilterableAttributesBuilder;
 
 import java.util.HashMap;
 
