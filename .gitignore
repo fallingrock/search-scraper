@@ -40,3 +40,4 @@ bin/
 /docker/.env
 /logs/
 /indexer.lock
+/deploy.properties

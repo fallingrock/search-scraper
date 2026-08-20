@@ -1,7 +1,9 @@
 plugins {
     id 'java'
     id 'idea'
+    id 'org.hidetake.ssh' version '2.12.0'
 }
+
 
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -13,6 +15,10 @@ repositories {
     mavenLocal()
     mavenCentral()
 }
+
+def jarPath = file("$rootDir/midrange-scraper.jar")
+def deployProps = new Properties()
+file('deploy.properties').withInputStream { deployProps.load(it) }
 
 tasks.withType(JavaCompile).configureEach {
     options.forkOptions.jvmArgs << '--sun-misc-unsafe-memory-access=allow'
@@ -56,7 +62,7 @@ tasks.withType(Javadoc).configureEach {
 }
 
 jar {
-    archiveFileName = '../../midrange-scraper.jar'
+    archiveFileName = jarPath
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from {
         configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
@@ -67,6 +73,27 @@ jar {
                 'Main-Class': 'com.midrange.scraper.IndexerCli',
                 'Implementation-Version': getBuildTimestamp()
         )
+    }
+}
+
+remotes {
+    listserver {
+        host = deployProps.get('DEPLOY_HOST') as String
+        //noinspection GroovyAssignabilityCheck
+        user = deployProps.get('DEPLOY_USER')
+        //noinspection GroovyAssignabilityCheck
+        identity = file("${System.properties['user.home']}/.ssh/id_rsa")
+    }
+}
+
+tasks.register('deploy') {
+    dependsOn(jar)
+    doLast {
+        ssh.run {
+            session(remotes.listserver) {
+                put from: jarPath, into: 'scraper'
+            }
+        }
     }
 }
 

@@ -1,6 +1,7 @@
 package com.midrange.scraper.model;
 
 import lombok.Getter;
+import net.fallingrock.msutil.SynonymUtils;
 
 import java.text.MessageFormat;
 import java.util.*;
@@ -13,28 +14,32 @@ public final class ConfigurationData {
     private final Map<String, String[]> synonyms = new TreeMap<>();
 
     private static final List<String> RELEASE_FORMATS = List.of("{0}.{1}", "V{0}R{1}");
-    private static final List<String> SYSTEM_FORMATS = List.of("S/{0}", "System/{0}", "Sys/{0}", "S{0}");
-    private static final List<String> ARCH_FORMATS = List.of("{0}bit", "{0} bit");
+    private static final List<String> S3X_FORMATS = List.of("S/{0}", "System/{0}", "Sys/{0}", "S{0}");
+    private static final List<String> ARCH_FORMATS = List.of("{0}bit", "{0} bit", "{0}-bit");
 
     private static final List<String> IBMI_NAMES = List.of("IBM i", "IBMi", "AS/400", "AS400", "System i", "Systemi", "iSeries");
-    private static final List<String> S36_NAMES = listFormater(SYSTEM_FORMATS, 36);
-    private static final List<String> S38_NAMES = listFormater(SYSTEM_FORMATS, 38);
-    private static final List<String> S34_NAMES = listFormater(SYSTEM_FORMATS, 34);
-    private static final List<String> ARCH_64_NAMES = listFormater(ARCH_FORMATS, 64);
-    private static final List<String> ARCH_32_NAMES = listFormater(ARCH_FORMATS, 32);
 
     public ConfigurationData() {
         populateConfiguration();
     }
 
+    private Map<String, String[]> synonymFormatter(List<String> formats, Object... values) {
+
+        Map<String, String[]> mappedValues = new TreeMap<>();
+
+        Arrays.stream(values)
+              .map(value -> listFormater(formats, value))
+              .map(SynonymUtils::synonymGenerator)
+              .forEach(mappedValues::putAll);
+
+        return mappedValues;
+    }
+
     private void populateConfiguration() {
 
         synonyms.putAll(synonymGenerator(IBMI_NAMES));
-        synonyms.putAll(synonymGenerator(S36_NAMES));
-        synonyms.putAll(synonymGenerator(S38_NAMES));
-        synonyms.putAll(synonymGenerator(S34_NAMES));
-        synonyms.putAll(synonymGenerator(ARCH_64_NAMES));
-        synonyms.putAll(synonymGenerator(ARCH_32_NAMES));
+        synonyms.putAll(synonymFormatter(S3X_FORMATS, 34, 36, 38));
+        synonyms.putAll(synonymFormatter(ARCH_FORMATS, 32, 48, 64));
 
         var releases = new TreeMap<String, String[]>();
         releases.putAll(releaseGenerator(1, 1, 3));
@@ -48,10 +53,7 @@ public final class ConfigurationData {
 
         synonyms.putAll(releases);
 
-        dictionaryList.addAll(releases.keySet());
-        dictionaryList.addAll(S34_NAMES);
-        dictionaryList.addAll(S36_NAMES);
-        dictionaryList.addAll(S38_NAMES);
+        dictionaryList.addAll(synonyms.keySet());
         dictionary = dictionaryList.toArray(new String[0]);
     }
 
