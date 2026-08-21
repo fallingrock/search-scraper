@@ -18,8 +18,10 @@ progress to support incremental updates.
 - Build the runnable jar: `./gradlew jar` — output lands at the repo root as
   `midrange-scraper.jar` (see the `archiveFileName` override in `build.gradle`), not in
   `build/libs`.
-- Requires JDK 25 (`sourceCompatibility`/`targetCompatibility` in `build.gradle`). Lombok is
-  provided via the `io.freefair.lombok` plugin, not a manual annotationProcessor dependency.
+- Requires JDK 25 (declared as a Java toolchain in `build.gradle`). Lombok is wired up manually
+  via `compileOnly`/`annotationProcessor` (and the `test*` equivalents), not via a plugin.
+- `./gradlew deploy` builds the jar and scp's it to the list server; the target host/user come
+  from `deploy.properties`, which is developer-local (see `deploy-example.properties`).
 
 Tests (`src/test/java/com/midrange/scraper/PageScraperTest.java`) currently read fixture HTML
 from a hardcoded absolute path (`/Users/david/archives/html`), i.e. a real local copy of the

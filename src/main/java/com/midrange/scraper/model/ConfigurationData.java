@@ -1,14 +1,22 @@
 package com.midrange.scraper.model;
 
+import com.midrange.scraper.ConfigurationException;
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 import net.fallingrock.msutil.SynonymUtils;
 
+import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.nio.file.*;
 import java.text.MessageFormat;
 import java.util.*;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static net.fallingrock.msutil.SynonymUtils.synonymGenerator;
 
+@Slf4j
 public final class ConfigurationData {
     @Getter
     private final Map<String, String[]> synonyms = new TreeMap<>();
@@ -36,6 +44,8 @@ public final class ConfigurationData {
     }
 
     private void populateConfiguration() {
+
+        loadStopWords();
 
         synonyms.putAll(synonymGenerator(IBMI_NAMES));
         synonyms.putAll(synonymFormatter(S3X_FORMATS, 34, 36, 38));
@@ -98,50 +108,67 @@ public final class ConfigurationData {
     private final String distinctAttributes = Fields.ID;
 
     @Getter
-    private final String[] stopWords = {
+    private String[] stopWords = {
             "[EXTERNAL]",
             "EXTERNAL:",
+            "Antwort:",
             "FWD:",
             "RE:",
-            "a",
-            "an",
-            "and",
-            "are",
-            "as",
-            "at",
-            "be",
-            "but",
-            "by",
-            "for",
-            "if",
-            "in",
-            "into",
-            "is",
-            "it",
-            "no",
-            "not",
-            "of",
-            "on",
-            "or",
-            "such",
-            "that",
-            "the",
-            "their",
-            "then",
-            "there",
-            "these",
-            "they",
-            "this",
-            "to",
-            "was",
-            "will",
-            "with",
             "unsub",
             "unsubscribe",
             "majordomo",
             "mailman",
             "midrange.com"
     };
+
+    private static final String STOPWORD_FOLDER = "stopwords";
+
+    private void loadStopWords() {
+        Set<String> newStopwords = new LinkedHashSet<>();
+
+        // Look up the directory via the class loader
+        try {
+            URI uri = Objects.requireNonNull(ConfigurationData.class.getClassLoader()
+                                                                    .getResource(STOPWORD_FOLDER))
+                             .toURI();
+            Path stopwordPath;
+
+            // Handle cases where the resource folder is packed inside a JAR file
+            if ("jar".equals(uri.getScheme())) {
+                FileSystem fileSystem = FileSystems.newFileSystem(uri, Collections.emptyMap());
+                stopwordPath = fileSystem.getPath(STOPWORD_FOLDER);
+            } else {
+                stopwordPath = Paths.get(uri);
+            }
+
+            log.atDebug()
+               .log("Loading stopword files from {}", stopwordPath.toString());
+
+            // Stream through the paths to extract file names or process contents
+            try (Stream<Path> walk = Files.walk(stopwordPath, 1)) {
+                walk.filter(Files::isRegularFile)
+                    .map(this::getStopWordsFromFile)
+                    .forEach(l -> newStopwords.addAll(l.toList()));
+            }
+        } catch (URISyntaxException | IOException e) {
+            throw new ConfigurationException(e);
+        }
+
+        stopWords = Stream.concat(Arrays.stream(stopWords),
+                                  Arrays.stream(newStopwords.toArray(String[]::new)))
+                          .toArray(String[]::new);
+    }
+
+    private Stream<String> getStopWordsFromFile(Path path) {
+        try {
+            log.atDebug()
+               .log("Loading stopwords from {}", path);
+            return Files.readAllLines(path)
+                        .stream();
+        } catch (IOException e) {
+            throw new ConfigurationException(e);
+        }
+    }
 
     private static Map<String, String[]> releaseGenerator(int major, int minor) {
         var releaseNames = listFormater(RELEASE_FORMATS, major, minor);

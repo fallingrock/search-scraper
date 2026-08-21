@@ -4,110 +4,152 @@ plugins {
     id 'org.hidetake.ssh' version '2.12.0'
 }
 
-
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 group = 'com.midrange.scraper'
 version = '1.0-SNAPSHOT'
 
+def lombokVersion = '1.18.46'
+def mainClass = 'com.midrange.scraper.IndexerCli'
+def fatJarName = 'midrange-scraper.jar'
+
+// Stamped into the fat jar's manifest. Computed lazily so it is only evaluated
+// when the jar is actually built.
+def buildTimestamp = providers.provider {
+    LocalDateTime.now().format(DateTimeFormatter.ofPattern('yyyyMMdd-HHmmss'))
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+
+    withJavadocJar()
+    withSourcesJar()
+}
+
 repositories {
     mavenLocal()
     mavenCentral()
 }
 
-def jarPath = file("$rootDir/midrange-scraper.jar")
-def deployProps = new Properties()
-file('deploy.properties').withInputStream { deployProps.load(it) }
-
-tasks.withType(JavaCompile).configureEach {
-    options.forkOptions.jvmArgs << '--sun-misc-unsafe-memory-access=allow'
-}
-
 dependencies {
+    // Meilisearch client
     implementation 'com.meilisearch.sdk:meilisearch-java:latest.release'
     implementation 'net.fallingrock.msutil:meilisearch-util:0.1-SNAPSHOT'
-    implementation 'org.json:json:20260814'
-    implementation 'com.rometools:rome:2.1.0'
+
+    // Parsing: archive HTML, RSS feeds, JSON
     implementation 'org.jsoup:jsoup:1.23.1'
-    implementation('com.fasterxml.jackson.core:jackson-databind:2.22.1')
+    implementation 'com.rometools:rome:2.1.0'
+    implementation 'org.json:json:20260814'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.22.1'
+
+    // Progress tracking: embedded H2 behind Spring's JdbcTemplate
     implementation 'org.springframework.boot:spring-boot-starter-jdbc:4.1.0'
-    runtimeOnly "com.h2database:h2:2.4.240"
-    testImplementation(platform('org.junit:junit-bom:6.1.3'))
+    runtimeOnly 'com.h2database:h2:2.4.240'
+
+    // CLI argument parsing
+    implementation 'org.jcommander:jcommander:3.0'
+
+    // Logging: SLF4J API + Logback implementation
+    implementation 'org.slf4j:slf4j-api:2.0.18'
+    implementation 'ch.qos.logback:logback-classic:1.6.3'
+
+    compileOnly "org.projectlombok:lombok:$lombokVersion"
+    annotationProcessor "org.projectlombok:lombok:$lombokVersion"
+    testCompileOnly "org.projectlombok:lombok:$lombokVersion"
+    testAnnotationProcessor "org.projectlombok:lombok:$lombokVersion"
+
+    testImplementation platform('org.junit:junit-bom:6.1.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    // The SLF4J API
-    implementation 'org.slf4j:slf4j-api:2.0.18'
-    // The Implementation (Logback)
-    implementation 'ch.qos.logback:logback-classic:1.6.3'
-    implementation "org.jcommander:jcommander:3.0"
-
-    compileOnly("org.projectlombok:lombok:1.18.46")
-    annotationProcessor("org.projectlombok:lombok:1.18.46")
-
-    testCompileOnly("org.projectlombok:lombok:1.18.46")
-    testAnnotationProcessor("org.projectlombok:lombok:1.18.46")
 }
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_25
-    targetCompatibility = JavaVersion.VERSION_25
-
-    withJavadocJar()
-    withSourcesJar()
+tasks.withType(JavaCompile).configureEach {
+    // Only reaches a JVM when compilation is forked (i.e. when the toolchain JDK
+    // differs from the one running the Gradle daemon).
+    options.forkOptions.jvmArgs << '--sun-misc-unsafe-memory-access=allow'
 }
 
 tasks.withType(Javadoc).configureEach {
     options.addStringOption('Xdoclint:none', '-quiet')
 }
 
-jar {
-    archiveFileName = jarPath
+tasks.named('test') {
+    useJUnitPlatform()
+
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+    }
+}
+
+// Fat jar, written to the repo root rather than build/libs so that
+// `java -jar midrange-scraper.jar` works straight from a checkout.
+tasks.named('jar', Jar) {
+    destinationDirectory = layout.projectDirectory
+    archiveFileName = fatJarName
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
     from {
         configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
     }
 
     manifest {
         attributes(
-                'Main-Class': 'com.midrange.scraper.IndexerCli',
-                'Implementation-Version': getBuildTimestamp()
+                'Main-Class': mainClass,
+                'Implementation-Version': buildTimestamp
         )
     }
 }
 
+// --- Deployment -------------------------------------------------------------
+def deployProps = loadDeployProperties()
+
 remotes {
     listserver {
-        host = deployProps.get('DEPLOY_HOST') as String
+        host = deployProps.getProperty('DEPLOY_HOST')
         //noinspection GroovyAssignabilityCheck
-        user = deployProps.get('DEPLOY_USER')
+        user = deployProps.getProperty('DEPLOY_USER')
         //noinspection GroovyAssignabilityCheck
-        identity = file("${System.properties['user.home']}/.ssh/id_rsa")
+        identity = file("${System.getProperty('user.home')}/.ssh/id_rsa")
     }
 }
 
 tasks.register('deploy') {
-    dependsOn(jar)
+    group = 'deployment'
+    description = "Uploads $fatJarName to the list server's scraper directory."
+
+    def jarFile = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    dependsOn(tasks.named('jar'))
+
     doLast {
+        if (!deployProps.getProperty('DEPLOY_HOST') || !deployProps.getProperty('DEPLOY_USER')) {
+            throw new GradleException('deploy.properties must define DEPLOY_HOST and DEPLOY_USER ' +
+                    '(copy deploy-example.properties and fill it in).')
+        }
+
         ssh.run {
             session(remotes.listserver) {
-                put from: jarPath, into: 'scraper'
+                put from: jarFile.get().asFile, into: 'scraper'
             }
         }
     }
 }
 
-static def getBuildTimestamp() {
-    def current = LocalDateTime.now()
-    def formatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
-    return current.format(formatter)
-}
+/**
+ * Reads deploy.properties, which is developer-local and absent from fresh checkouts.
+ * A missing file is not an error: only the 'deploy' task needs it.
+ */
+Properties loadDeployProperties() {
+    def props = new Properties()
+    def propsFile = file('deploy.properties')
 
-test {
-    useJUnitPlatform()
-
-    testLogging {
-        events "passed", "skipped", "failed"
+    if (propsFile.exists()) {
+        propsFile.withInputStream { props.load(it) }
+    } else {
+        logger.info("No deploy.properties found; the 'deploy' task is unusable until one exists.")
     }
 
+    return props
 }

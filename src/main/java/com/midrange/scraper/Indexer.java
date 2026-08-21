@@ -12,6 +12,7 @@ public interface Indexer {
 
     void execute();
 
+    @SuppressWarnings("EmptyMethod")
     default void shutdown() {
         // nothing
     }
@@ -22,6 +23,7 @@ public interface Indexer {
         return false;
     }
 
+    @SuppressWarnings("SameReturnValue")
     default CommandParametersUpdate getUpdateSettings() {
         return null;
     }

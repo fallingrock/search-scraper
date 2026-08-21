@@ -36,6 +36,9 @@ import java.util.regex.Pattern;
 @Service
 abstract class AbstractIndexer implements Indexer {
     @Getter(AccessLevel.PROTECTED)
+    private final ScraperConfig scraperConfig;
+
+    @Getter(AccessLevel.PROTECTED)
     private boolean testMode;
 
     @Getter(AccessLevel.PROTECTED)
@@ -67,6 +70,8 @@ abstract class AbstractIndexer implements Indexer {
             log.atInfo()
                .log("Loading configuration");
         }
+
+        this.scraperConfig = scraperConfig;
 
         baseUrl = scraperConfig.getBaseUrl();
         rootDir = Path.of(scraperConfig.getRootDir());
