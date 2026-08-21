@@ -42,8 +42,7 @@ public class IndexAll extends AbstractIndexer {
         log.atInfo()
            .log("Setting up index");
 
-        DateParser.getInstance()
-                  .deleteBadDateFile();
+        DateParser.deleteBadDateFile();
 
         cancelTasks();
         waitForTasks();
