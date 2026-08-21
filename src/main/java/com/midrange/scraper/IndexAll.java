@@ -61,6 +61,8 @@ public class IndexAll extends AbstractIndexer {
 
         var settingsBuilder = new MeilisearchSettings(tempIndex);
 
+        settingsBuilder.setStopwordsAddOns(getScraperConfig().getValidLists());
+
         tempIndex.updateSettings(settingsBuilder.getSettings());
 
         log.atInfo()

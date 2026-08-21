@@ -7,6 +7,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.core.env.Environment;
 
+import java.util.List;
+
 /**
  * ScraperConfig is a configuration class that provides application-wide settings
  * and properties for the scraper. It is responsible for loading and exposing
@@ -49,6 +51,8 @@ public class ScraperConfig {
     private String searchUrl;
     @Value("${ADMIN_KEY}")
     private String adminKey;
+    @Value("${VALID_LISTS}")
+    private List<String> validLists;
 
     @Autowired
     public ScraperConfig(Environment env) {

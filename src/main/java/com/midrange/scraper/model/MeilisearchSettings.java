@@ -6,25 +6,40 @@ import com.meilisearch.sdk.model.Pagination;
 import com.meilisearch.sdk.model.Settings;
 import com.meilisearch.sdk.model.TypoTolerance;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import net.fallingrock.msutil.FilterableAttributesBuilder;
 
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
+import java.util.stream.Stream;
 
 @RequiredArgsConstructor
 public class MeilisearchSettings {
 
     private final Index index;
 
+    @Setter
+    private List<String> stopwordsAddOns;
+
     public Settings getSettings() {
         var settings = index.getSettings();
 
         var configData = new ConfigurationData();
 
+        var stopWords = configData.getStopWords();
+
+        if (stopwordsAddOns != null) {
+            stopWords = Stream.concat(Arrays.stream(stopWords),
+                                      Arrays.stream(stopwordsAddOns.toArray(String[]::new)))
+                              .toArray(String[]::new);
+        }
+
         var typoTolerance = new TypoTolerance()
                 .setEnabled(false);
 
         settings.setDictionary(configData.getDictionary())
-                .setStopWords(configData.getStopWords())
+                .setStopWords(stopWords)
                 .setSearchableAttributes(configData.getSearchableAttributes())
                 .setSortableAttributes(configData.getSortableAttributes())
                 .setFilterableAttributes(configData.getFilterableAttributes())
