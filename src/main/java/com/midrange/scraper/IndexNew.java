@@ -60,7 +60,7 @@ public class IndexNew extends AbstractIndexer {
     private void processList(Path path) {
         var rssFile = path.resolve(Constants.RSS_FILENAME);
 
-        if (!Files.exists(rssFile)) {
+        if (Files.notExists(rssFile)) {
             log.atDebug()
                .log("No RSS file found in {}", path);
             return;
@@ -77,7 +77,7 @@ public class IndexNew extends AbstractIndexer {
         var pages = feed.getEntries()
                         .stream()
                         .map(this::processRssEntry)
-                        .filter(excludePage)
+                        .filter(includePage)
                         .sorted(Comparator.comparing(Page::messageNumber))
                         .filter(this::pageNotIndexed)
                         .toList();
@@ -101,8 +101,8 @@ public class IndexNew extends AbstractIndexer {
         return !(page.month() < lastPage.month() || page.messageNumber() <= lastPage.messageNumber());
     }
 
-    private Page processRssEntry(SyndEntry l) {
-        var link = l.getLink();
+    private Page processRssEntry(SyndEntry entry) {
+        var link = entry.getLink();
         var relativePath = link.substring(getBaseUrl().length() + 1);
         var pagePath = getRootDir().resolve(relativePath);
         return pageParser.parse(pagePath);

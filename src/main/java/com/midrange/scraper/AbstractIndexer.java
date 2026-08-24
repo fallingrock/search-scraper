@@ -137,7 +137,7 @@ abstract class AbstractIndexer implements Indexer {
     private static final Pattern EXCLUDE_SUBJECT_PATTERN = Pattern.compile(EXCLUDE_SUBJECT_EXPR,
             Pattern.CASE_INSENSITIVE);
 
-    protected static final Predicate<Page> excludePage =
+    protected static final Predicate<Page> includePage =
             page -> !EXCLUDE_SUBJECT_PATTERN.matcher(page.subject())
                                             .matches();
 

@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -22,12 +23,16 @@ public class IndexAll extends AbstractIndexer {
 
     private final AtomicInteger pageCounter = new AtomicInteger(0);
 
+    private final List<String> includeLists;
+
     @Getter
     private final CommandParametersAll updateSettings;
 
     public IndexAll(CommandParametersAll updateSettings, ScraperConfig scraperConfig) {
         super(scraperConfig);
         this.updateSettings = updateSettings;
+
+        includeLists = updateSettings.getLists();
     }
 
     @Override
@@ -96,6 +101,7 @@ public class IndexAll extends AbstractIndexer {
             try (var paths = Files.list(getRootDir())) {
                 paths.filter(Files::isDirectory)
                      .filter(this::isIndexable)
+                     .filter(this::selectList)
                      .sorted(DIRECTORY_COMPARATOR)
                      .forEach(this::processMonths);
                 waitForTasks();
@@ -108,6 +114,14 @@ public class IndexAll extends AbstractIndexer {
            .log("{} pages indexed", pageCounter.get());
 
         completeIndexing();
+    }
+
+    private boolean selectList(Path path) {
+
+        var dirName = path.getFileName()
+                          .toString();
+
+        return (includeLists == null || includeLists.isEmpty() || includeLists.contains(dirName));
     }
 
     private void completeIndexing() {
@@ -162,7 +176,7 @@ public class IndexAll extends AbstractIndexer {
             var pages = itemStream
                     .filter(PageParser::isMessageFile)
                     .map(f -> getPageParser().parse(f))
-                    .filter(excludePage)
+                    .filter(includePage)
                     .sorted(Comparator.comparing(Page::messageNumber))
                     .toList();
 
