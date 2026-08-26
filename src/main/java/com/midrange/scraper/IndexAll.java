@@ -3,7 +3,6 @@ package com.midrange.scraper;
 import com.meilisearch.sdk.Index;
 import com.meilisearch.sdk.model.SwapIndexesParams;
 import com.midrange.scraper.model.*;
-import com.midrange.scraper.model.settings.CommandParametersAll;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -26,18 +25,11 @@ public class IndexAll extends AbstractIndexer {
     private final List<String> includeLists;
 
     @Getter
-    private final CommandParametersAll updateSettings;
+    private final String commandName = "all";
 
-    public IndexAll(CommandParametersAll updateSettings, ScraperConfig scraperConfig) {
+    public IndexAll(List<String> includeLists, ScraperConfig scraperConfig) {
         super(scraperConfig);
-        this.updateSettings = updateSettings;
-
-        includeLists = updateSettings.getLists();
-    }
-
-    @Override
-    public boolean isUpdateFunction() {
-        return true;
+        this.includeLists = includeLists;
     }
 
     private void setupIndex() {

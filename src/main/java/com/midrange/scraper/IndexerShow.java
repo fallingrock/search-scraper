@@ -1,17 +1,16 @@
 package com.midrange.scraper;
 
 import com.midrange.scraper.model.ScraperConfig;
-import com.midrange.scraper.model.settings.CommandParametersShow;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class IndexerShow extends AbstractIndexer {
-    @SuppressWarnings({"unused", "FieldCanBeLocal"})
-    private final CommandParametersShow commandParametersShow;
+    @Getter
+    private final String commandName = "show";
 
-    public IndexerShow(CommandParametersShow commandParametersShow, ScraperConfig scraperConfig) {
+    public IndexerShow(ScraperConfig scraperConfig) {
         super(scraperConfig);
-        this.commandParametersShow = commandParametersShow;
     }
 
     @Override

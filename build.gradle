@@ -49,8 +49,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-jdbc:4.1.0'
     runtimeOnly 'com.h2database:h2:2.4.240'
 
-    // CLI argument parsing
-    implementation 'org.jcommander:jcommander:3.0'
+    // CLI command parsing & dispatch
+    implementation 'org.springframework.shell:spring-shell-starter-jansi:4.0.3'
+    implementation "org.jline:jline-console-ui:3.26.0"
 
     // Logging: SLF4J API + Logback implementation
     implementation 'org.slf4j:slf4j-api:2.0.18'
@@ -84,15 +85,60 @@ tasks.named('test') {
     }
 }
 
+// Multiple Spring Boot autoconfigure jars (spring-boot-autoconfigure, spring-boot-jdbc,
+// spring-shell-core-autoconfigure, ...) each ship a file at this same path. Fat-jarring them
+// with a plain "keep first, drop the rest" duplicates strategy silently discards all but one
+// jar's autoconfiguration, so those paths are merged by content instead of deduplicated.
+def springMetadataMergePaths = [
+        'META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports',
+        'META-INF/spring/aot.factories',
+]
+
+def mergedSpringMetadataDir = layout.buildDirectory.dir('generated/merged-spring-metadata')
+
+def mergeSpringMetadata = tasks.register('mergeSpringMetadata') {
+    def runtimeClasspath = configurations.runtimeClasspath
+    inputs.files(runtimeClasspath)
+    outputs.dir(mergedSpringMetadataDir)
+
+    doLast {
+        def outputDir = mergedSpringMetadataDir.get().asFile
+        outputDir.deleteDir()
+
+        springMetadataMergePaths.each { path ->
+            def mergedLines = new LinkedHashSet<String>()
+            runtimeClasspath.files.findAll { it.isFile() && it.name.endsWith('.jar') }.each { jarFile ->
+                zipTree(jarFile).matching { include path }.files.each { entry ->
+                    entry.readLines().each { line ->
+                        if (!line.trim().isEmpty()) {
+                            mergedLines << line
+                        }
+                    }
+                }
+            }
+            if (!mergedLines.isEmpty()) {
+                def outFile = new File(outputDir, path)
+                outFile.parentFile.mkdirs()
+                outFile.text = mergedLines.join('\n') + '\n'
+            }
+        }
+    }
+}
+
 // Fat jar, written to the repo root rather than build/libs so that
 // `java -jar midrange-scraper.jar` works straight from a checkout.
 tasks.named('jar', Jar) {
+    dependsOn(mergeSpringMetadata)
+
     destinationDirectory = layout.projectDirectory
     archiveFileName = fatJarName
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
-    from {
+    from(mergedSpringMetadataDir)
+    from({
         configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }) {
+        exclude(springMetadataMergePaths)
     }
 
     manifest {

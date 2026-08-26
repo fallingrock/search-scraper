@@ -3,7 +3,6 @@ package com.midrange.scraper;
 import com.midrange.scraper.model.Constants;
 import com.midrange.scraper.model.Page;
 import com.midrange.scraper.model.ScraperConfig;
-import com.midrange.scraper.model.settings.CommandParametersNew;
 import com.rometools.rome.feed.synd.SyndEntry;
 import com.rometools.rome.feed.synd.SyndFeed;
 import com.rometools.rome.io.FeedException;
@@ -23,24 +22,21 @@ public class IndexNew extends AbstractIndexer {
 
     private final AtomicInteger pageCount = new AtomicInteger(0);
 
-    @Getter
-    private final CommandParametersNew updateSettings;
+    private final boolean clean;
 
     private final PageParser pageParser = getPageParser();
 
-    public IndexNew(CommandParametersNew updateSettings, ScraperConfig scraperConfig) {
-        super(scraperConfig);
-        this.updateSettings = updateSettings;
-    }
+    @Getter
+    private final String commandName = "new";
 
-    @Override
-    public boolean isUpdateFunction() {
-        return true;
+    public IndexNew(boolean clean, ScraperConfig scraperConfig) {
+        super(scraperConfig);
+        this.clean = clean;
     }
 
     @Override
     public void execute() {
-        if (updateSettings.isClean()) {
+        if (clean) {
             getHighWaterMarkRepository().cleanDatabase();
         }
 
