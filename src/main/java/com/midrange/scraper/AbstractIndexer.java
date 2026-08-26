@@ -301,6 +301,9 @@ abstract class AbstractIndexer implements Indexer {
                           }));
             log.atInfo()
                .log("Database fragmentation is now {}%", getFragmentation());
+        } else {
+            log.atInfo()
+               .log("Database not sufficently fragmented");
         }
     }
 
@@ -324,5 +327,10 @@ abstract class AbstractIndexer implements Indexer {
         var duration = Duration.between(start, end);
         log.atInfo()
            .log("{} executed in {}", name, Utility.formatDuration(duration));
+    }
+
+    public void shutdown() {
+        log.atDebug()
+           .log("No shutdown method");
     }
 }

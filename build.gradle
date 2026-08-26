@@ -49,9 +49,10 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-jdbc:4.1.0'
     runtimeOnly 'com.h2database:h2:2.4.240'
 
-    // CLI command parsing & dispatch
-    implementation 'org.springframework.shell:spring-shell-starter-jansi:4.0.3'
-    implementation "org.jline:jline-console-ui:3.26.0"
+    // CLI command parsing & dispatch. The built-in commands (help, history, clear, exit,
+    // script, quit) live in spring-shell-core-autoconfigure itself - not a separate module -
+    // so they're disabled via spring.shell.command.*.enabled in application.properties instead.
+    implementation 'org.springframework.shell:spring-shell-starter:4.0.3'
 
     // Logging: SLF4J API + Logback implementation
     implementation 'org.slf4j:slf4j-api:2.0.18'
@@ -89,10 +90,24 @@ tasks.named('test') {
 // spring-shell-core-autoconfigure, ...) each ship a file at this same path. Fat-jarring them
 // with a plain "keep first, drop the rest" duplicates strategy silently discards all but one
 // jar's autoconfiguration, so those paths are merged by content instead of deduplicated.
-def springMetadataMergePaths = [
+def autoConfigImportPaths = [
         'META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports',
-        'META-INF/spring/aot.factories',
 ]
+
+// META-INF/spring.factories and META-INF/spring/aot.factories are java.util.Properties files
+// where several jars (spring-boot core, spring-boot-autoconfigure, spring-boot-jdbc, ...)
+// each contribute values for the *same* key, e.g. org.springframework.context.ApplicationListener.
+// Merging them line-by-line like the plain-list files above would let one jar's key=value
+// entry silently clobber another's when the merged file is parsed as Properties - notably,
+// spring-boot core's own spring.factories is what registers LoggingApplicationListener (the
+// listener that turns `logging.*` in application.properties into an actual Logback config), so
+// losing it here means those properties are silently ignored. These need key-aware merging.
+def propertiesMergePaths = [
+        'META-INF/spring/aot.factories',
+        'META-INF/spring.factories',
+]
+
+def springMetadataMergePaths = autoConfigImportPaths + propertiesMergePaths
 
 def mergedSpringMetadataDir = layout.buildDirectory.dir('generated/merged-spring-metadata')
 
@@ -105,9 +120,11 @@ def mergeSpringMetadata = tasks.register('mergeSpringMetadata') {
         def outputDir = mergedSpringMetadataDir.get().asFile
         outputDir.deleteDir()
 
-        springMetadataMergePaths.each { path ->
+        def jarFiles = runtimeClasspath.files.findAll { it.isFile() && it.name.endsWith('.jar') }
+
+        autoConfigImportPaths.each { path ->
             def mergedLines = new LinkedHashSet<String>()
-            runtimeClasspath.files.findAll { it.isFile() && it.name.endsWith('.jar') }.each { jarFile ->
+            jarFiles.each { jarFile ->
                 zipTree(jarFile).matching { include path }.files.each { entry ->
                     entry.readLines().each { line ->
                         if (!line.trim().isEmpty()) {
@@ -120,6 +137,30 @@ def mergeSpringMetadata = tasks.register('mergeSpringMetadata') {
                 def outFile = new File(outputDir, path)
                 outFile.parentFile.mkdirs()
                 outFile.text = mergedLines.join('\n') + '\n'
+            }
+        }
+
+        propertiesMergePaths.each { path ->
+            def mergedValues = new LinkedHashMap<String, LinkedHashSet<String>>()
+            jarFiles.each { jarFile ->
+                zipTree(jarFile).matching { include path }.files.each { entry ->
+                    def props = new Properties()
+                    entry.withInputStream { props.load(it) }
+                    props.each { key, value ->
+                        def values = mergedValues.computeIfAbsent(key as String) { new LinkedHashSet<String>() }
+                        (value as String).split(',').each { v ->
+                            def trimmed = v.trim()
+                            if (!trimmed.isEmpty()) {
+                                values << trimmed
+                            }
+                        }
+                    }
+                }
+            }
+            if (!mergedValues.isEmpty()) {
+                def outFile = new File(outputDir, path)
+                outFile.parentFile.mkdirs()
+                outFile.text = mergedValues.collect { key, values -> "${key}=${values.join(',')}" }.join('\n') + '\n'
             }
         }
     }

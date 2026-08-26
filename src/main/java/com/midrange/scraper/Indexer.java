@@ -11,10 +11,7 @@ public interface Indexer {
 
     void execute();
 
-    @SuppressWarnings("EmptyMethod")
-    default void shutdown() {
-        // nothing
-    }
+    void shutdown();
 
     void setTestMode();
 
