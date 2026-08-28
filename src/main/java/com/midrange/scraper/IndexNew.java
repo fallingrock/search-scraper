@@ -48,9 +48,13 @@ public class IndexNew extends AbstractIndexer {
             throw new IndexingException(e);
         }
 
-        if (pageCount.get() > 0) {
+        var pages = pageCount.get();
+
+        if (pages > 0) {
             compactIndex();
         }
+
+        log.info("{} pages indexed", pages == 0 ? "No" : pages);
     }
 
     private void processList(Path path) {
