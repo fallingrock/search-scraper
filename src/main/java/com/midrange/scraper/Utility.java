@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 import java.text.MessageFormat;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.jar.Manifest;
@@ -15,7 +16,8 @@ public final class Utility {
         // nothing
     }
 
-    public static String formatDuration(Duration duration) {
+    public static String formatDuration(Instant time) {
+        var duration = Duration.between(time, Instant.now());
         return MessageFormat.format("{0} minutes, {1}.{2} seconds",
                 duration.toMinutesPart(), duration.toSecondsPart(), duration.toMillisPart());
     }

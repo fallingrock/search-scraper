@@ -21,7 +21,6 @@ import org.springframework.stereotype.Service;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -323,10 +322,8 @@ abstract class AbstractIndexer implements Indexer {
     protected void runTimedFunction(String name, Runnable function) {
         var start = Instant.now();
         function.run();
-        var end = Instant.now();
-        var duration = Duration.between(start, end);
         log.atInfo()
-           .log("{} executed in {}", name, Utility.formatDuration(duration));
+           .log("{} executed in {}", name, Utility.formatDuration(start));
     }
 
     public void shutdown() {

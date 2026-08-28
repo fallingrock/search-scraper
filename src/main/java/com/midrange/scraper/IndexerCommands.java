@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 
 import java.io.File;
 import java.io.RandomAccessFile;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.function.Supplier;
@@ -103,10 +102,8 @@ public class IndexerCommands {
             indexer.shutdown();
 
             if (indexer.showInfo()) {
-                var duration = Duration.between(start, Instant.now());
                 log.atInfo()
-                   .log("Index {} finished in {}", indexerFactory.get()
-                                                                 .getCommandName(), Utility.formatDuration(duration));
+                   .log("Index {} finished in {}", indexer.getCommandName(), Utility.formatDuration(start));
             }
         } catch (Exception e) {
             log.atError()
