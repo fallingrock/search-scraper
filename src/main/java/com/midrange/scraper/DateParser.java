@@ -70,7 +70,7 @@ public final class DateParser {
     private static final Path BAD_DATE_FILE = Path.of("bad-dates.txt");
 
     public static void deleteBadDateFile() {
-        log.atInfo()
+        log.atDebug()
            .log("Deleting bad date file");
 
         try {

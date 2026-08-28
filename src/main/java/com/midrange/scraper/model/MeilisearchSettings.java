@@ -27,13 +27,10 @@ public class MeilisearchSettings {
 
         var configData = new ConfigurationData();
 
-        var stopWords = configData.getStopWords();
-
-        if (stopwordsAddOns != null) {
-            stopWords = Stream.concat(Arrays.stream(stopWords),
-                                      Arrays.stream(stopwordsAddOns.toArray(String[]::new)))
-                              .toArray(String[]::new);
-        }
+        var stopWords = stopwordsAddOns == null
+                ? configData.getStopWords()
+                : Stream.concat(Arrays.stream(configData.getStopWords()), stopwordsAddOns.stream())
+                        .toArray(String[]::new);
 
         var typoTolerance = new TypoTolerance()
                 .setEnabled(false);
@@ -55,7 +52,6 @@ public class MeilisearchSettings {
     }
 
     private FilterableAttributesConfig[] getFilterableAttributesConfig() {
-
         var listnameAttributesConfig = new FilterableAttributesBuilder(Fields.LISTNAME)
                 .withComparison(false)
                 .withEquality(true)
@@ -77,5 +73,4 @@ public class MeilisearchSettings {
         return new FilterableAttributesConfig[]{listnameAttributesConfig,
                 timestampAttributesConfig, yearAttributesConfig};
     }
-
 }

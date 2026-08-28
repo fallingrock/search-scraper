@@ -1,7 +1,7 @@
 package com.midrange.scraper.model;
 
-import lombok.NonNull;
 import org.json.JSONObject;
+import org.jspecify.annotations.NonNull;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -16,8 +16,8 @@ import java.util.regex.Pattern;
  * The `Page` class implements the {@code Comparable<Page>} interface, allowing
  * instances to be sorted based on list name, month, and message number.
  */
-public record Page(@NonNull String url, @NonNull String subject, @NonNull String body, @NonNull String author,
-                   @NonNull LocalDateTime dateTime)
+public record Page(String url, String subject, String body, String author,
+                   LocalDateTime dateTime)
         implements Comparable<Page> {
     private static final Pattern URL_EXP = Pattern.compile("(.+)/(\\d{6})/msg(\\d{5})\\.html");
     private static final int LIST_GROUP = 1;
