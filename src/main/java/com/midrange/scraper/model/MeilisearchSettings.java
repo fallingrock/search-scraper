@@ -5,6 +5,7 @@ import com.meilisearch.sdk.model.FilterableAttributesConfig;
 import com.meilisearch.sdk.model.Pagination;
 import com.meilisearch.sdk.model.Settings;
 import com.meilisearch.sdk.model.TypoTolerance;
+import com.midrange.scraper.model.Constants.Fields;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import net.fallingrock.msutil.FilterableAttributesBuilder;

@@ -2,7 +2,11 @@ package com.midrange.scraper;
 
 import com.meilisearch.sdk.Index;
 import com.meilisearch.sdk.model.SwapIndexesParams;
-import com.midrange.scraper.model.*;
+import com.midrange.scraper.model.Constants;
+import com.midrange.scraper.model.Constants.Fields;
+import com.midrange.scraper.model.MeilisearchSettings;
+import com.midrange.scraper.model.Page;
+import com.midrange.scraper.model.ScraperConfig;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 

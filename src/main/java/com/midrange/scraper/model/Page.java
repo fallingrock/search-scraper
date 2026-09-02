@@ -1,5 +1,6 @@
 package com.midrange.scraper.model;
 
+import com.midrange.scraper.model.Constants.Fields;
 import org.json.JSONObject;
 import org.jspecify.annotations.NonNull;
 
