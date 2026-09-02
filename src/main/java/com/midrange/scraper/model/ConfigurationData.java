@@ -32,7 +32,7 @@ public final class ConfigurationData {
         populateConfiguration();
     }
 
-    private Map<String, String[]> synonymFormatter(List<String> formats, Object... values) {
+    private static Map<String, String[]> synonymFormatter(List<String> formats, Object... values) {
 
         Map<String, String[]> mappedValues = new TreeMap<>();
 
@@ -148,7 +148,7 @@ public final class ConfigurationData {
             // Stream through the paths to extract file names or process contents
             try (Stream<Path> walk = Files.walk(stopwordPath, 1)) {
                 walk.filter(Files::isRegularFile)
-                    .map(this::getStopWordsFromFile)
+                    .map(ConfigurationData::getStopWordsFromFile)
                     .forEach(l -> newStopwords.addAll(l.toList()));
             }
         } catch (URISyntaxException | IOException e) {
@@ -160,7 +160,7 @@ public final class ConfigurationData {
                           .toArray(String[]::new);
     }
 
-    private Stream<String> getStopWordsFromFile(Path path) {
+    private static Stream<String> getStopWordsFromFile(Path path) {
         try {
             log.atDebug()
                .log("Loading stopwords from {}", path);
