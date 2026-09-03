@@ -143,13 +143,14 @@ public final class ConfigurationData {
             }
 
             log.atDebug()
-               .log("Loading stopword files from {}", stopwordPath.toString());
+               .log("Loading stopword files from {}", stopwordPath);
 
             // Stream through the paths to extract file names or process contents
             try (Stream<Path> walk = Files.walk(stopwordPath, 1)) {
                 walk.filter(Files::isRegularFile)
-                    .map(ConfigurationData::getStopWordsFromFile)
-                    .forEach(l -> newStopwords.addAll(l.toList()));
+                    .filter(ConfigurationData::isTextFile)
+                    .flatMap(ConfigurationData::getStopWordsFromFile)
+                    .forEach(newStopwords::add);
             }
         } catch (URISyntaxException | IOException e) {
             throw new ConfigurationException(e);
@@ -160,10 +161,17 @@ public final class ConfigurationData {
                           .toArray(String[]::new);
     }
 
+    private static boolean isTextFile(Path path) {
+        return path.getFileName()
+                   .toString()
+                   .toLowerCase()
+                   .endsWith(".txt");
+    }
+
     private static Stream<String> getStopWordsFromFile(Path path) {
         try {
             log.atDebug()
-               .log("Loading stopwords from {}", path);
+               .log("Loading stopwords from {}", path.getFileName());
             return Files.readAllLines(path)
                         .stream();
         } catch (IOException e) {
