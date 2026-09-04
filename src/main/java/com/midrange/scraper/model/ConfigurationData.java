@@ -12,6 +12,7 @@ import java.net.URISyntaxException;
 import java.nio.file.*;
 import java.text.MessageFormat;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -129,15 +130,16 @@ public final class ConfigurationData {
 
         // Look up the directory via the class loader
         try {
-            URI uri = Objects.requireNonNull(ConfigurationData.class.getClassLoader()
-                                                                    .getResource(STOPWORD_FOLDER))
+            URI uri = Objects.requireNonNull(getClass().getClassLoader()
+                                                       .getResource(STOPWORD_FOLDER))
                              .toURI();
             Path stopwordPath;
 
             // Handle cases where the resource folder is packed inside a JAR file
             if ("jar".equals(uri.getScheme())) {
-                FileSystem fileSystem = FileSystems.newFileSystem(uri, Collections.emptyMap());
-                stopwordPath = fileSystem.getPath(STOPWORD_FOLDER);
+                try (FileSystem fileSystem = FileSystems.newFileSystem(uri, Collections.emptyMap())) {
+                    stopwordPath = fileSystem.getPath(STOPWORD_FOLDER);
+                }
             } else {
                 stopwordPath = Paths.get(uri);
             }
@@ -148,7 +150,7 @@ public final class ConfigurationData {
             // Stream through the paths to extract file names or process contents
             try (Stream<Path> walk = Files.walk(stopwordPath, 1)) {
                 walk.filter(Files::isRegularFile)
-                    .filter(ConfigurationData::isTextFile)
+                    .filter(isTextFile)
                     .flatMap(ConfigurationData::getStopWordsFromFile)
                     .forEach(newStopwords::add);
             }
@@ -161,12 +163,7 @@ public final class ConfigurationData {
                           .toArray(String[]::new);
     }
 
-    private static boolean isTextFile(Path path) {
-        return path.getFileName()
-                   .toString()
-                   .toLowerCase()
-                   .endsWith(".txt");
-    }
+    private static final Predicate<Path> isTextFile = path -> path.endsWith(".txt");
 
     private static Stream<String> getStopWordsFromFile(Path path) {
         try {

@@ -116,9 +116,7 @@ abstract class AbstractIndexer implements Indexer {
         return getClient().getIndex(Constants.INDEX_ID);
     }
 
-    protected final boolean isIndexable(Path dir) {
-        return Files.exists(dir.resolve(Constants.LIST_SENTINEL_FILE));
-    }
+    protected static final Predicate<Path> isIndexable = dir -> Files.exists(dir.resolve(Constants.LIST_SENTINEL_FILE));
 
     protected static final Comparator<Path> DIRECTORY_COMPARATOR = Comparator.comparing(Path::getFileName);
 
@@ -275,6 +273,10 @@ abstract class AbstractIndexer implements Indexer {
            .log("Added {} documents from {}/{}", items.size(), lastPage.listname(), lastPage.month());
     }
 
+    protected boolean isIndexFragmented() {
+        return (getFragmentation() > Constants.MAX_FRAGMENTATION);
+    }
+
     /**
      * Compact all indexes
      */
@@ -285,25 +287,19 @@ abstract class AbstractIndexer implements Indexer {
             return;
         }
 
-        var fragmentation = getFragmentation();
-        if (fragmentation > Constants.MAX_FRAGMENTATION) {
-            log.atInfo()
-               .log("Database fragmentation is {}%", fragmentation);
+        log.atInfo()
+           .log("Database fragmentation is {}%", getFragmentation());
 
-            runTimedFunction("Compacting indexes", () ->
-                    Arrays.stream(getClient().getIndexes()
-                                             .getResults())
-                          .forEach(index -> {
-                              log.atInfo()
-                                 .log("\tCompacting index '{}'", index.getUid());
-                              waitForTask(index.compact());
-                          }));
-            log.atInfo()
-               .log("Database fragmentation is now {}%", getFragmentation());
-        } else {
-            log.atInfo()
-               .log("Database not sufficently fragmented");
-        }
+        runTimedFunction("Compacting indexes", () ->
+                Arrays.stream(getClient().getIndexes()
+                                         .getResults())
+                      .forEach(index -> {
+                          log.atInfo()
+                             .log("\tCompacting index '{}'", index.getUid());
+                          waitForTask(index.compact());
+                      }));
+        log.atInfo()
+           .log("Database fragmentation is now {}%", getFragmentation());
     }
 
     protected int getFragmentation() {

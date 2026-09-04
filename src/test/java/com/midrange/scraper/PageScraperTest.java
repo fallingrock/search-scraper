@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static com.midrange.scraper.PageParser.isMessageFile;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -53,7 +54,7 @@ class PageScraperTest {
 
         try (var files = Files.list(directory)) {
 
-            files.filter(PageParser::isMessageFile)
+            files.filter(isMessageFile)
                  .forEach(path -> {
                      assertDoesNotThrow(() -> pageHolder.set(pageParser.parse(path)));
 

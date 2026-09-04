@@ -1,6 +1,7 @@
 package com.midrange.scraper;
 
 import com.midrange.scraper.model.Page;
+import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -11,18 +12,16 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+@RequiredArgsConstructor
 public class PageParser {
 
     private final Path basePath;
     private static final Pattern HEADERS_PATTERN = Pattern.compile("from|date",
             Pattern.CASE_INSENSITIVE);
-
-    public PageParser(Path basePath) {
-        this.basePath = basePath;
-    }
 
     /**
      * Parses the content of a file located at the provided path and extracts structured information
@@ -38,8 +37,7 @@ public class PageParser {
         try {
             var document = Jsoup.parse(filePath.toFile());
 
-            var subject = document.select("h1#msgsubject")
-                                  .text();
+            var subject = extractSubject(document);
 
             var headers = extractHeaders(document);
 
@@ -55,6 +53,11 @@ public class PageParser {
         } catch (IOException e) {
             throw new IndexingException(e);
         }
+    }
+
+    private static String extractSubject(Document document) {
+        return document.select("h1#msgsubject")
+                       .text();
     }
 
     private static final Pattern MHONARC_EXP = Pattern.compile("<!--X-.+-->");
@@ -89,14 +92,17 @@ public class PageParser {
                        .stream()
                        .map(Element::text)
                        .map(h -> h.split(":", 2))
-                       .filter(h -> HEADERS_PATTERN.matcher(h[0])
-                                                   .matches())
+                       .filter(headerMatches)
                        .collect(Collectors.toMap(
                                h -> h[0].toLowerCase(),
                                h -> h[1].trim(),
                                (oldValue, _) -> oldValue)
                        );
     }
+
+    private static final Predicate<String[]> headerMatches = h ->
+            HEADERS_PATTERN.matcher(h[0])
+                           .matches();
 
     private static final Pattern AUTHOR_EXP = Pattern.compile("<.*>|\"");
 
@@ -117,11 +123,11 @@ public class PageParser {
 
     private static final Pattern MSG_EXP = Pattern.compile("msg\\d{5}\\.html");
 
-    public static boolean isMessageFile(Path f) {
-        var m = MSG_EXP.matcher(f.getFileName()
-                                 .toString());
-        return m.matches();
-    }
+    public static final Predicate<Path> isMessageFile = f ->
+            MSG_EXP.matcher(f.getFileName()
+                             .toString())
+                   .matches();
+
 
     private static LocalDateTime parseDate(String date) {
         return DateParser.getInstance()

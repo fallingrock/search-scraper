@@ -14,7 +14,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Slf4j
@@ -41,7 +40,7 @@ public class IndexNew extends AbstractIndexer {
         }
 
         try (var paths = Files.list(getRootDir())) {
-            paths.filter(this::isIndexable)
+            paths.filter(isIndexable)
                  .sorted(DIRECTORY_COMPARATOR)
                  .forEach(this::processList);
         } catch (IOException e) {
@@ -50,7 +49,7 @@ public class IndexNew extends AbstractIndexer {
 
         var pages = pageCount.get();
 
-        if (pages > 0) {
+        if (pages > 0 && isIndexFragmented()) {
             compactIndex();
         }
 
@@ -78,7 +77,7 @@ public class IndexNew extends AbstractIndexer {
                         .stream()
                         .map(this::processRssEntry)
                         .filter(includePage)
-                        .sorted(Comparator.comparing(Page::messageNumber))
+                        .sorted()
                         .filter(this::pageNotIndexed)
                         .toList();
 

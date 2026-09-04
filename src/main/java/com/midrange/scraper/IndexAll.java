@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static com.midrange.scraper.PageParser.isMessageFile;
+
 @Slf4j
 public class IndexAll extends AbstractIndexer {
 
@@ -96,7 +98,7 @@ public class IndexAll extends AbstractIndexer {
         runTimedFunction("Process months", () -> {
             try (var paths = Files.list(getRootDir())) {
                 paths.filter(Files::isDirectory)
-                     .filter(this::isIndexable)
+                     .filter(isIndexable)
                      .filter(this::selectList)
                      .sorted(DIRECTORY_COMPARATOR)
                      .forEach(this::processMonths);
@@ -170,7 +172,7 @@ public class IndexAll extends AbstractIndexer {
     private void indexDir(Path dir) {
         try (var itemStream = Files.list(dir)) {
             var pages = itemStream
-                    .filter(PageParser::isMessageFile)
+                    .filter(isMessageFile)
                     .map(f -> getPageParser().parse(f))
                     .filter(includePage)
                     .sorted(Comparator.comparing(Page::messageNumber))
