@@ -120,14 +120,12 @@ abstract class AbstractIndexer implements Indexer {
 
     protected static final Comparator<Path> DIRECTORY_COMPARATOR = Comparator.comparing(Path::getFileName);
 
-    private static final Pattern MONTH_DIR_EXP = Pattern.compile("^\\d{6}$");
-
-    protected static boolean isIndexableMonthDir(Path monthPath) {
-        var m = MONTH_DIR_EXP.matcher(monthPath.getFileName()
-                                               .toString());
-
-        return m.matches() && Files.exists(monthPath.resolve(Constants.MONTH_SENTINEL_FILE));
-    }
+    protected static final Predicate<Path> isIndexableMonthDir = monthPath ->
+            monthPath.getFileName()
+                     .toString()
+                     .chars()
+                     .allMatch(Character::isDigit) &&
+                    Files.exists(monthPath.resolve(Constants.MONTH_SENTINEL_FILE));
 
     private static final String EXCLUDE_SUBJECT_EXPR = ".*(?:\\*{3,}\\s*ADMIN:|privacy statement|list guidelines).*";
 
@@ -260,14 +258,16 @@ abstract class AbstractIndexer implements Indexer {
                 .getJSONArray(0)
                 .toString();
 
-        if (!isTestMode()) {
-            getIndex().addDocuments(documents);
-
-            getHighWaterMarkRepository().setLastMessageProcessed(lastPage);
-        } else {
+        if (isTestMode()) {
             log.atInfo()
-               .log("Test mode, not indexing");
+               .log("Test mode: not adding {} documents from {}/{}", items.size(), lastPage.listname(),
+                       lastPage.month());
+            return;
         }
+
+        getIndex().addDocuments(documents);
+
+        getHighWaterMarkRepository().setLastMessageProcessed(lastPage);
 
         log.atInfo()
            .log("Added {} documents from {}/{}", items.size(), lastPage.listname(), lastPage.month());

@@ -161,7 +161,7 @@ public class IndexAll extends AbstractIndexer {
            .log("Processing list {}", listPath);
         try (var months = Files.list(listPath)) {
             months.filter(Files::isDirectory)
-                  .filter(IndexAll::isIndexableMonthDir)
+                  .filter(isIndexableMonthDir)
                   .sorted(DIRECTORY_COMPARATOR)
                   .forEach(this::indexDir);
         } catch (IOException e) {
