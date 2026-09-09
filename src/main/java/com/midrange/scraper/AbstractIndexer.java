@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -36,7 +37,6 @@ import java.util.regex.Pattern;
 abstract class AbstractIndexer implements Indexer {
     @Getter(AccessLevel.PROTECTED)
     private final ScraperConfig scraperConfig;
-
     @Getter(AccessLevel.PROTECTED)
     private boolean testMode;
 
@@ -65,12 +65,12 @@ abstract class AbstractIndexer implements Indexer {
 
     protected AbstractIndexer(ScraperConfig scraperConfig) {
 
+        this.scraperConfig = scraperConfig;
+
         if (showInfo()) {
             log.atInfo()
                .log("Loading configuration");
         }
-
-        this.scraperConfig = scraperConfig;
 
         baseUrl = scraperConfig.getBaseUrl();
         rootDir = Path.of(scraperConfig.getRootDir());

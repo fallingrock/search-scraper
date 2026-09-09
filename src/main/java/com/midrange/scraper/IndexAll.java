@@ -1,22 +1,21 @@
 package com.midrange.scraper;
 
 import com.meilisearch.sdk.Index;
-import com.meilisearch.sdk.model.SwapIndexesParams;
+import com.meilisearch.sdk.model.*;
 import com.midrange.scraper.model.Constants;
 import com.midrange.scraper.model.Constants.Fields;
 import com.midrange.scraper.model.MeilisearchSettings;
 import com.midrange.scraper.model.Page;
 import com.midrange.scraper.model.ScraperConfig;
+import com.midrange.scraper.model.ConfigurationData;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import net.fallingrock.msutil.FilterableAttributesBuilder;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.midrange.scraper.PageParser.isMessageFile;
@@ -81,6 +80,56 @@ public class IndexAll extends AbstractIndexer {
 
     private static boolean isTempIndex(Index index) {
         return Objects.equals(Constants.TEMP_INDEX_ID, index.getUid());
+    }
+
+    private void configureIndex() {
+        log.atInfo()
+           .log("Configuring temp index");
+        var configData = new ConfigurationData();
+
+        var typoTolerance = new TypoTolerance()
+                .setEnabled(false);
+
+        var index = getIndex();
+
+        var settings = index.getSettings();
+
+        settings.setDictionary(configData.getDictionary())
+                .setStopWords(configData.getStopWords())
+                .setSearchableAttributes(configData.getSearchableAttributes())
+                .setSortableAttributes(configData.getSortableAttributes())
+                .setFilterableAttributes(configData.getFilterableAttributes())
+                .setDistinctAttribute(configData.getDistinctAttributes())
+                .setSynonyms(new HashMap<>(configData.getSynonyms()))
+                .setSearchCutoffMs(1500)
+                .setPagination(new Pagination(1000))
+                .setFilterableAttributesConfig(getFilterableAttributesConfig())
+                .setTypoTolerance(typoTolerance)
+                .setNonSeparatorTokens(configData.getNonSeperatorTokens())
+                .setEmbedders(createEmbedders());
+
+        index.updateSettings(settings);
+        log.atInfo()
+           .log("Temp index configured");
+    }
+
+    private HashMap<String, Embedder> createEmbedders() {
+        var scraperConfig = getScraperConfig();
+
+        if (!scraperConfig.isEmbedderConfigured()) {
+            return new HashMap<>();
+        }
+
+        Embedder embedder = Embedder.builder()
+                                    .model(scraperConfig.getEmbedderModel())
+                                    .source(EmbedderSource.OLLAMA)
+                                    .url(scraperConfig.getEmbedderUrl())
+                                    .documentTemplate(DOC_TEMPLATE)
+                                    .documentTemplateMaxBytes(4096)
+                                    .apiKey(scraperConfig.getEmbedderKey())
+                                    .build();
+
+        return new HashMap<>(Map.of("default", embedder));
     }
 
     @Override
