@@ -47,7 +47,7 @@ dependencies {
 
     // Progress tracking: embedded H2 behind Spring's JdbcTemplate
     implementation 'org.springframework.boot:spring-boot-starter-jdbc:4.1.0'
-    runtimeOnly 'com.h2database:h2:2.4.240'
+    runtimeOnly 'com.h2database:h2:2.5.250'
 
     // CLI command parsing & dispatch. The built-in commands (help, history, clear, exit,
     // script, quit) live in spring-shell-core-autoconfigure itself - not a separate module -
