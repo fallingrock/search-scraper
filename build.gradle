@@ -10,7 +10,7 @@ import java.time.format.DateTimeFormatter
 group = 'com.midrange.scraper'
 version = '1.0-SNAPSHOT'
 
-def lombokVersion = '1.18.46'
+def lombokVersion = '1.18.48'
 def mainClass = 'com.midrange.scraper.IndexerCli'
 def fatJarName = 'midrange-scraper.jar'
 
