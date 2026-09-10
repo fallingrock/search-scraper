@@ -46,7 +46,7 @@ dependencies {
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.22.2'
 
     // Progress tracking: embedded H2 behind Spring's JdbcTemplate
-    implementation 'org.springframework.boot:spring-boot-starter-jdbc:4.1.0'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc:4.1.1'
     runtimeOnly 'com.h2database:h2:2.5.250'
 
     // CLI command parsing & dispatch. The built-in commands (help, history, clear, exit,
