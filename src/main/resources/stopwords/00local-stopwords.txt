@@ -1,0 +1,10 @@
+[EXTERNAL]
+EXTERNAL:
+Antwort:
+FWD:
+RE:
+unsub
+unsubscribe
+majordomo
+mailman
+midrange.com

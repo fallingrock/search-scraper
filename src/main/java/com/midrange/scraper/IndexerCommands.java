@@ -15,6 +15,7 @@ import java.io.File;
 import java.io.RandomAccessFile;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 @Slf4j
@@ -78,7 +79,7 @@ public class IndexerCommands {
         log.atInfo()
            .log("{} build {}", IndexerCli.class.toString(), Utility.getApplicationVersion());
 
-        var lockAcquired = false;
+        var lockAcquired = new AtomicBoolean(false);
 
         try (var file = new RandomAccessFile(LOCK_FILE, "rw");
              var channel = file.getChannel();
@@ -88,7 +89,7 @@ public class IndexerCommands {
                 throw new LockException("A scraper session is already running");
             }
 
-            lockAcquired = true;
+            lockAcquired.set(true);
 
             var indexer = indexerFactory.get();
             indexer.setHighWaterMarkRepository(highWaterMarkRepository);
@@ -110,7 +111,7 @@ public class IndexerCommands {
                .log(e.getMessage(), e);
             System.exit(100);
         } finally {
-            if (lockAcquired && !LOCK_FILE.delete()) {
+            if (lockAcquired.get() && !LOCK_FILE.delete()) {
                 log.atWarn()
                    .log("Failed to delete lock file {}", LOCK_FILE);
             }

@@ -31,6 +31,8 @@ public final class DateParser {
 
     private static DateParser dateParser;
 
+    private boolean badDatesFileChecked;
+
     public static DateParser getInstance() {
         if (dateParser == null) {
             dateParser = new DateParser();
@@ -147,9 +149,13 @@ public final class DateParser {
         log.atDebug()
            .log("Invalid date format: {}", dateIn);
         try {
-            if (Files.notExists(BAD_DATE_FILE)) {
-                log.info("File {} does not exist, creating", BAD_DATE_FILE);
-                Files.createFile(BAD_DATE_FILE);
+            if (!badDatesFileChecked) {
+                if (Files.notExists(BAD_DATE_FILE)) {
+                    log.info("File {} does not exist, creating", BAD_DATE_FILE);
+                    Files.createFile(BAD_DATE_FILE);
+                }
+
+                badDatesFileChecked = true;
             }
 
             Files.writeString(BAD_DATE_FILE, dateIn + '\n', StandardOpenOption.APPEND);

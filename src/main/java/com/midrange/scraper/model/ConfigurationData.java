@@ -47,8 +47,6 @@ public final class ConfigurationData {
 
     private void populateConfiguration() {
 
-        loadStopWords();
-
         synonyms.putAll(synonymGenerator(IBMI_NAMES));
         synonyms.putAll(synonymFormatter(S3X_FORMATS, 34, 36, 38));
         synonyms.putAll(synonymFormatter(ARCH_FORMATS, 32, 48, 64));
@@ -109,24 +107,10 @@ public final class ConfigurationData {
     @Getter
     private final String distinctAttributes = Fields.ID;
 
-    @Getter
-    private String[] stopWords = {
-            "[EXTERNAL]",
-            "EXTERNAL:",
-            "Antwort:",
-            "FWD:",
-            "RE:",
-            "unsub",
-            "unsubscribe",
-            "majordomo",
-            "mailman",
-            "midrange.com"
-    };
-
     private static final String STOPWORD_FOLDER = "stopwords";
 
-    private void loadStopWords() {
-        Set<String> newStopwords = new LinkedHashSet<>();
+    public String[] getStopWords() {
+        Set<String> stopwords = new LinkedHashSet<>();
 
         // Look up the directory via the class loader
         try {
@@ -152,18 +136,18 @@ public final class ConfigurationData {
                 walk.filter(Files::isRegularFile)
                     .filter(isTextFile)
                     .flatMap(ConfigurationData::getStopWordsFromFile)
-                    .forEach(newStopwords::add);
+                    .map(String::strip) // trim whitespace
+                    .forEach(stopwords::add);
             }
         } catch (URISyntaxException | IOException e) {
             throw new ConfigurationException(e);
         }
 
-        stopWords = Stream.concat(Arrays.stream(stopWords),
-                                  Arrays.stream(newStopwords.toArray(String[]::new)))
-                          .toArray(String[]::new);
+        return stopwords.toArray(String[]::new);
     }
 
-    private static final Predicate<Path> isTextFile = path -> path.endsWith(".txt");
+    private static final Predicate<Path> isTextFile = path -> path.toString()
+                                                                  .endsWith(".txt");
 
     private static Stream<String> getStopWordsFromFile(Path path) {
         try {

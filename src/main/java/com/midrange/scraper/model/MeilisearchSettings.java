@@ -1,10 +1,7 @@
 package com.midrange.scraper.model;
 
 import com.meilisearch.sdk.Index;
-import com.meilisearch.sdk.model.FilterableAttributesConfig;
-import com.meilisearch.sdk.model.Pagination;
-import com.meilisearch.sdk.model.Settings;
-import com.meilisearch.sdk.model.TypoTolerance;
+import com.meilisearch.sdk.model.*;
 import com.midrange.scraper.model.Constants.Fields;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
@@ -19,6 +16,7 @@ import java.util.stream.Stream;
 public class MeilisearchSettings {
 
     private final Index index;
+    private final ScraperConfig scraperConfig;
 
     @Setter
     private List<String> stopwordsAddOns;
@@ -47,9 +45,32 @@ public class MeilisearchSettings {
                 .setPagination(new Pagination(1000))
                 .setFilterableAttributesConfig(getFilterableAttributesConfig())
                 .setTypoTolerance(typoTolerance)
-                .setNonSeparatorTokens(configData.getNonSeparatorTokens());
+                .setNonSeparatorTokens(configData.getNonSeparatorTokens())
+                .setEmbedders(createEmbedders());
 
         return settings;
+    }
+
+    private static final String DOC_TEMPLATE = """
+            A message from {{doc.author}} in {{doc.listname}}: {{doc.subject}} {{doc.body}}
+            """;
+
+    private HashMap<String, Embedder> createEmbedders() {
+        HashMap<String, Embedder> embedderMap = new HashMap<>();
+
+        if (scraperConfig.isEmbedderEnabled()) {
+            Embedder embedder = Embedder.builder()
+                                        .model(scraperConfig.getEmbedderModel())
+                                        .source(EmbedderSource.OLLAMA)
+                                        .url(scraperConfig.getEmbedderUrl())
+                                        .documentTemplate(DOC_TEMPLATE)
+                                        .documentTemplateMaxBytes(4096)
+                                        .apiKey(scraperConfig.getEmbedderKey())
+                                        .build();
+            embedderMap.put("default", embedder);
+        }
+
+        return embedderMap;
     }
 
     private FilterableAttributesConfig[] getFilterableAttributesConfig() {
