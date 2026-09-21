@@ -1,10 +1,10 @@
 package com.midrange.scraper.model;
 
 import com.midrange.scraper.ConfigurationException;
-import com.midrange.scraper.model.Constants.Fields;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.fallingrock.msutil.SynonymUtils;
+import org.jspecify.annotations.NonNull;
 
 import java.io.IOException;
 import java.net.URI;
@@ -20,6 +20,8 @@ import static net.fallingrock.msutil.SynonymUtils.synonymGenerator;
 
 @Slf4j
 public final class ConfigurationData {
+    private static final String DICTIONARY_TXT = "dictionary.txt";
+    public static final String CONFIG_FOLDER = "configData";
     @Getter
     private final Map<String, String[]> synonyms = new TreeMap<>();
 
@@ -63,8 +65,7 @@ public final class ConfigurationData {
 
         synonyms.putAll(releases);
 
-        dictionaryList.addAll(synonyms.keySet());
-        dictionary = dictionaryList.toArray(new String[0]);
+        loadDictionary();
     }
 
     @Getter
@@ -87,14 +88,6 @@ public final class ConfigurationData {
             "-"
     };
 
-    private final List<String> dictionaryList = new ArrayList<>(List.of(
-            "C++",
-            "C#",
-            "QSYS2",
-            "DB2",
-            "PUB400"
-    ));
-
     @Getter
     private final String[] searchableAttributes = {Fields.BODY, Fields.SUBJECT};
 
@@ -109,34 +102,34 @@ public final class ConfigurationData {
 
     private static final String STOPWORD_FOLDER = "stopwords";
 
+    private void loadDictionary() {
+        List<String> dictionaryList = new ArrayList<>();
+
+        try {
+            getTextFromFile(getResourcePath(CONFIG_FOLDER).resolve(DICTIONARY_TXT))
+                    .forEach(dictionaryList::add);
+        } catch (URISyntaxException | IOException e) {
+            log.warn("Failed to load dictionary file", e);
+        }
+
+        dictionaryList.addAll(synonyms.keySet());
+        dictionary = dictionaryList.toArray(new String[0]);
+    }
+
     public String[] getStopWords() {
         Set<String> stopwords = new LinkedHashSet<>();
 
         // Look up the directory via the class loader
         try {
-            URI uri = Objects.requireNonNull(getClass().getClassLoader()
-                                                       .getResource(STOPWORD_FOLDER))
-                             .toURI();
-            Path stopwordPath;
+            Path stopwordPath = getResourcePath(STOPWORD_FOLDER);
 
-            // Handle cases where the resource folder is packed inside a JAR file
-            if ("jar".equals(uri.getScheme())) {
-                try (FileSystem fileSystem = FileSystems.newFileSystem(uri, Collections.emptyMap())) {
-                    stopwordPath = fileSystem.getPath(STOPWORD_FOLDER);
-                }
-            } else {
-                stopwordPath = Paths.get(uri);
-            }
-
-            log.atDebug()
-               .log("Loading stopword files from {}", stopwordPath);
+            log.debug("Loading stopword files from {}", stopwordPath);
 
             // Stream through the paths to extract file names or process contents
             try (Stream<Path> walk = Files.walk(stopwordPath, 1)) {
                 walk.filter(Files::isRegularFile)
                     .filter(isTextFile)
-                    .flatMap(ConfigurationData::getStopWordsFromFile)
-                    .map(String::strip) // trim whitespace
+                    .flatMap(ConfigurationData::getTextFromFile)
                     .forEach(stopwords::add);
             }
         } catch (URISyntaxException | IOException e) {
@@ -146,17 +139,35 @@ public final class ConfigurationData {
         return stopwords.toArray(String[]::new);
     }
 
+    private @NonNull Path getResourcePath(String folder) throws URISyntaxException, IOException {
+        URI uri = Objects.requireNonNull(getClass().getClassLoader()
+                                                   .getResource(folder))
+                         .toURI();
+        Path stopwordPath;
+
+        // Handle cases where the resource folder is packed inside a JAR file
+        if ("jar".equals(uri.getScheme())) {
+            try (FileSystem fileSystem = FileSystems.newFileSystem(uri, Collections.emptyMap())) {
+                stopwordPath = fileSystem.getPath(folder);
+            }
+        } else {
+            stopwordPath = Paths.get(uri);
+        }
+        return stopwordPath;
+    }
+
     private static final Predicate<Path> isTextFile = path -> path.toString()
                                                                   .endsWith(".txt");
 
-    private static Stream<String> getStopWordsFromFile(Path path) {
+    private static Stream<String> getTextFromFile(@NonNull Path path) {
         try {
-            log.atDebug()
-               .log("Loading stopwords from {}", path.getFileName());
+            log.debug("Loading text from {}", path.getFileName());
             return Files.readAllLines(path)
-                        .stream();
+                        .stream()
+                        .map(String::strip); // remove whitespace
         } catch (IOException e) {
-            throw new ConfigurationException(e);
+            log.error("Unable to load {}", path, e);
+            return Stream.empty();
         }
     }
 
@@ -171,6 +182,18 @@ public final class ConfigurationData {
                       .toList();
     }
 
+    /**
+     * Generates a mapping of release identifiers to arrays of related release details
+     * based on the specified major version and a range of minor versions.
+     * This method combines data from multiple calls to a sub-method that handles
+     * individual minor versions.
+     *
+     * @param major     the major version number for the releases
+     * @param minorFrom the starting minor version (inclusive)
+     * @param minorTo   the ending minor version (inclusive)
+     * @return a map where the keys are release identifiers and the values
+     * are arrays of related release details
+     */
     private static Map<String, String[]> releaseGenerator(int major, int minorFrom, int minorTo) {
         var releases = new HashMap<String, String[]>();
         IntStream.rangeClosed(minorFrom, minorTo)

@@ -5,13 +5,13 @@ import com.midrange.scraper.model.Page;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.stereotype.Repository;
 
-import java.sql.ResultSet;
 import java.util.List;
 
 @SuppressWarnings("SqlResolve")
@@ -20,10 +20,12 @@ import java.util.List;
 public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
 
     private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
+    private final JdbcOperations jdbcOperations;
 
     @Autowired
     public HighWaterMarkRepositoryImpl(NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
         this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
+        jdbcOperations = namedParameterJdbcTemplate.getJdbcOperations();
     }
 
     private static final String GET_LAST_MESSAGES = """
@@ -31,7 +33,7 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
             FROM SCRAPE_DATA
             """;
 
-    private static final RowMapper<LastMessageProcessed> lmpMapper = (ResultSet rs, int _) ->
+    private static final RowMapper<LastMessageProcessed> lmpMapper = (rs, _) ->
             new LastMessageProcessed(rs.getString(1), rs.getInt(2), rs.getInt(3));
 
     @Override
@@ -51,7 +53,7 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
         return namedParameterJdbcTemplate.query(GET_LAST_MESSAGE, parms, lmpMapper)
                                          .stream()
                                          .findFirst()
-                                         .orElse(new LastMessageProcessed(list, 0, 0));
+                                         .orElse(new LastMessageProcessed(list));
     }
 
     private static final String UPDATE_LAST_MESSAGE = """
@@ -94,19 +96,16 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
 
     @Override
     public void create() {
-        var jdbcTemplate = namedParameterJdbcTemplate.getJdbcOperations();
-        jdbcTemplate.execute(DROP_SCHEMA);
-        jdbcTemplate.execute(CREATE_TABLE_SQL);
+        jdbcOperations.execute(DROP_SCHEMA);
+        jdbcOperations.execute(CREATE_TABLE_SQL);
     }
 
     private static final String TRUNCATE_COMMAND = "TRUNCATE TABLE SCRAPE_DATA";
 
     @Override
     public void cleanDatabase() {
-        log.atInfo()
-           .log("Cleaning database");
-        var jdbcTemplate = namedParameterJdbcTemplate.getJdbcOperations();
-        jdbcTemplate.execute(TRUNCATE_COMMAND);
+        log.info("Cleaning database");
+        jdbcOperations.execute(TRUNCATE_COMMAND);
     }
 
 }

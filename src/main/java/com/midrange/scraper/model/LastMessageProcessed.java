@@ -13,4 +13,7 @@ package com.midrange.scraper.model;
  * of the specified list and month.
  */
 public record LastMessageProcessed(String list, int month, int messageNumber) {
+    public LastMessageProcessed(String list) {
+        this(list, 0, 0);
+    }
 }

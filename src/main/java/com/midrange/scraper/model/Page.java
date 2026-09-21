@@ -1,6 +1,5 @@
 package com.midrange.scraper.model;
 
-import com.midrange.scraper.model.Constants.Fields;
 import org.json.JSONObject;
 import org.jspecify.annotations.NonNull;
 
@@ -59,19 +58,19 @@ public record Page(String url, String subject, String body, String author,
     }
 
     private static final Comparator<Page> PAGE_COMPARATOR = Comparator.comparing(Page::listname)
-                                                                      .thenComparing(Page::month)
-                                                                      .thenComparing(Page::messageNumber);
+            .thenComparing(Page::month)
+            .thenComparing(Page::messageNumber);
 
     public JSONObject toJson() {
         return new JSONObject().put(Fields.ID, key())
-                               .put(Fields.SUBJECT, subject())
-                               .put(Fields.LISTNAME, listname())
-                               .put(Fields.URL, url())
-                               .put(Fields.AUTHOR, author())
-                               .put(Fields.DATETIME, dateTime())
-                               .put(Fields.SEQUENCE, sequence())
-                               .put(Fields.YEAR, year())
-                               .put(Fields.BODY, body());
+                .put(Fields.SUBJECT, subject())
+                .put(Fields.LISTNAME, listname())
+                .put(Fields.URL, url())
+                .put(Fields.AUTHOR, author())
+                .put(Fields.DATETIME, dateTime())
+                .put(Fields.SEQUENCE, sequence())
+                .put(Fields.YEAR, year())
+                .put(Fields.BODY, body());
     }
 
     @Override

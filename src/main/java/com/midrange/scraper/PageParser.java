@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @RequiredArgsConstructor
 public class PageParser {
@@ -60,7 +61,12 @@ public class PageParser {
                        .text();
     }
 
-    private static final Pattern MHONARC_EXP = Pattern.compile("<!--X-.+-->");
+    private static final String TEXT_REMOVE = Stream.of("\\s\\s",
+                                                            "\\n",
+                                                            "<!--X-.+-->")
+                                                    .collect(Collectors.joining("|", "(", ")"));
+
+    private static final Pattern TEXT_REMOVE_PATTERN = Pattern.compile(TEXT_REMOVE);
 
     private static final List<String> HTML_TAGS_TO_REMOVE = List.of("blockquote", "a", "br");
 
@@ -82,9 +88,9 @@ public class PageParser {
         HTML_TAGS_TO_REMOVE.forEach(t -> bodyDoc.select(t)
                                                 .remove());
 
-        return MHONARC_EXP.matcher(bodyDoc.text())
-                          .replaceAll("")
-                          .replace('\n', ' ');
+        return TEXT_REMOVE_PATTERN.matcher(bodyDoc.text())
+                                  .replaceAll(" ")
+                                  .strip();
     }
 
     private static Map<String, String> extractHeaders(Document document) {

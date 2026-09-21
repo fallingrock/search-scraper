@@ -2,8 +2,7 @@ package com.midrange.scraper;
 
 import com.meilisearch.sdk.Index;
 import com.meilisearch.sdk.model.SwapIndexesParams;
-import com.midrange.scraper.model.Constants;
-import com.midrange.scraper.model.Constants.Fields;
+import com.midrange.scraper.model.Fields;
 import com.midrange.scraper.model.MeilisearchSettings;
 import com.midrange.scraper.model.Page;
 import com.midrange.scraper.model.ScraperConfig;
@@ -39,11 +38,9 @@ public class IndexAll extends AbstractIndexer {
     }
 
     private void setupIndex() {
-        log.atInfo()
-           .log("Using Meilisearch version {}", getClient().getVersion());
+        log.info("Using Meilisearch version {}", getClient().getVersion());
 
-        log.atInfo()
-           .log("Setting up index");
+        log.info("Setting up index");
 
         DateParser.deleteBadDateFile();
 
@@ -56,9 +53,8 @@ public class IndexAll extends AbstractIndexer {
               .findFirst()
               .ifPresent(this::deleteIndex);
 
-        log.atInfo()
-           .log("Creating new temp index");
-        waitForTask(getClient().createIndex(Constants.TEMP_INDEX_ID, Fields.ID));
+        log.info("Creating new temp index");
+        waitForTask(getClient().createIndex(TEMP_INDEX_ID, Fields.ID));
 
         tempIndex = getIndex();
 
@@ -71,22 +67,20 @@ public class IndexAll extends AbstractIndexer {
         log.atInfo()
            .log("Temp index configured");
 
-        log.atInfo()
-           .log("Creating database");
+        log.info("Creating database");
         getHighWaterMarkRepository().create();
 
-        log.atInfo()
-           .log("Index setup complete");
+        log.info("Index setup complete");
     }
 
     private static boolean isTempIndex(Index index) {
-        return Objects.equals(Constants.TEMP_INDEX_ID, index.getUid());
+        return Objects.equals(TEMP_INDEX_ID, index.getUid());
     }
 
     @Override
     protected Index getIndex() {
         if (tempIndex == null) {
-            tempIndex = getClient().getIndex(Constants.TEMP_INDEX_ID);
+            tempIndex = getClient().getIndex(TEMP_INDEX_ID);
         }
 
         return tempIndex;
@@ -108,8 +102,7 @@ public class IndexAll extends AbstractIndexer {
             }
         });
 
-        log.atInfo()
-           .log("{} pages indexed", pageCounter.get());
+        log.info("{} pages indexed", pageCounter.get());
 
         completeIndexing();
     }
@@ -124,19 +117,17 @@ public class IndexAll extends AbstractIndexer {
 
     private void completeIndexing() {
         if (isTestMode()) {
-            log.atInfo()
-               .log("Test mode, exiting early");
+            log.info("Test mode, exiting early");
             return;
         }
 
         waitForTasks();
 
-        deleteIndex(Constants.INDEX_ID);
+        deleteIndex(INDEX_ID);
 
-        log.atInfo()
-           .log("Swapping temporary index to main index");
+        log.info("Swapping temporary index to main index");
         var swapParms = new SwapIndexesParams()
-                .setIndexes(new String[]{Constants.TEMP_INDEX_ID, Constants.INDEX_ID})
+                .setIndexes(new String[]{TEMP_INDEX_ID, INDEX_ID})
                 .setRename(true);
 
         waitForTask(getClient().swapIndexes(new SwapIndexesParams[]{swapParms}));
@@ -146,19 +137,16 @@ public class IndexAll extends AbstractIndexer {
         snapshot();
 
         var stats = getClient().getStats();
-        log.atInfo()
-           .log("Database is {} mb", stats.getDatabaseSize() / (1024 * 1024));
+        log.info("Database is {} mb", stats.getDatabaseSize() / (1024 * 1024));
     }
 
     private void snapshot() {
-        log.atInfo()
-           .log("Creating a snapshot");
+        log.info("Creating a snapshot");
         runTimedFunction("Snapshot", () -> waitForTask(getClient().createSnapshot()));
     }
 
     private void processMonths(Path listPath) {
-        log.atInfo()
-           .log("Processing list {}", listPath);
+        log.info("Processing list {}", listPath);
         try (var months = Files.list(listPath)) {
             months.filter(Files::isDirectory)
                   .filter(isIndexableMonthDir)
@@ -182,8 +170,7 @@ public class IndexAll extends AbstractIndexer {
                 pageCounter.addAndGet(pages.size());
                 indexPages(pages);
             } else {
-                log.atInfo()
-                   .log("No pages to index in {}", dir);
+                log.info("No pages to index in {}", dir);
             }
         } catch (IOException e) {
             cancelTasks();

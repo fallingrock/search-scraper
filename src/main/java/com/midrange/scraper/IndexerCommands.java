@@ -18,10 +18,14 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
+import static com.midrange.scraper.Utility.formatDuration;
+
 @Slf4j
 @Component
 public class IndexerCommands {
     private static final File LOCK_FILE = new File("indexer.lock");
+    public static final String TEST_MODE_DESCRIPTION = "Test mode (skip waiting for task completion, compact, & snapshot)";
+    public static final String VERBOSE_DESCRIPTION = "Enable verbose logging";
 
     private final HighWaterMarkRepository highWaterMarkRepository;
     private final ScraperConfig scraperConfig;
@@ -36,10 +40,10 @@ public class IndexerCommands {
     public void indexAll(
             @Option(longName = "lists", description = "Comma-separated lists to index (default: all)")
             List<String> lists,
-            @Option(shortName = 't', longName = "test",
-                    description = "Test mode (skip waiting for task completion, compact, & snapshot)")
+            @Option(longName = "test",
+                    description = TEST_MODE_DESCRIPTION)
             boolean test,
-            @Option(shortName = 'v', longName = "verbose", description = "Enable verbose logging")
+            @Option(longName = "verbose", description = VERBOSE_DESCRIPTION)
             boolean verbose) {
         runIndexer(verbose, test, () -> new IndexAll(lists, scraperConfig));
     }
@@ -49,23 +53,23 @@ public class IndexerCommands {
             @Option(longName = "clean", description = "Clear high watermark database")
             boolean clean,
             @Option(shortName = 't', longName = "test",
-                    description = "Test mode (skip waiting for task completion, compact, & snapshot)")
+                    description = TEST_MODE_DESCRIPTION)
             boolean test,
-            @Option(shortName = 'v', longName = "verbose", description = "Enable verbose logging")
+            @Option(longName = "verbose", description = VERBOSE_DESCRIPTION)
             boolean verbose) {
         runIndexer(verbose, test, () -> new IndexNew(clean, scraperConfig));
     }
 
     @Command(name = "show", description = "Show last message processed")
     public void show(
-            @Option(shortName = 'v', longName = "verbose", description = "Enable verbose logging")
+            @Option(longName = "verbose", description = VERBOSE_DESCRIPTION)
             boolean verbose) {
         runIndexer(verbose, false, () -> new IndexerShow(scraperConfig));
     }
 
     @Command(name = "settings", description = "Display index settings")
     public void settings(
-            @Option(shortName = 'v', longName = "verbose", description = "Enable verbose logging")
+            @Option(longName = "verbose", description = VERBOSE_DESCRIPTION)
             boolean verbose) {
         runIndexer(verbose, false, () -> new IndexerSettings(scraperConfig));
     }
@@ -76,8 +80,7 @@ public class IndexerCommands {
             rootLogger.setLevel(Level.TRACE);
         }
 
-        log.atInfo()
-           .log("{} build {}", IndexerCli.class.toString(), Utility.getApplicationVersion());
+        log.info("{} build {}", IndexerCli.class.getSimpleName(), Utility.getApplicationVersion());
 
         var lockAcquired = new AtomicBoolean(false);
 
@@ -103,8 +106,7 @@ public class IndexerCommands {
             indexer.shutdown();
 
             if (indexer.showInfo()) {
-                log.atInfo()
-                   .log("Index {} finished in {}", indexer.getCommandName(), Utility.formatDuration(start));
+                log.info("Index {} finished in {}", indexer.getCommandName(), formatDuration(start));
             }
         } catch (Exception e) {
             log.atError()
@@ -112,8 +114,7 @@ public class IndexerCommands {
             System.exit(100);
         } finally {
             if (lockAcquired.get() && !LOCK_FILE.delete()) {
-                log.atWarn()
-                   .log("Failed to delete lock file {}", LOCK_FILE);
+                log.warn("Failed to delete lock file {}", LOCK_FILE);
             }
         }
     }

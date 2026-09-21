@@ -72,8 +72,7 @@ public final class DateParser {
     private static final Path BAD_DATE_FILE = Path.of("bad-dates.txt");
 
     public static void deleteBadDateFile() {
-        log.atDebug()
-           .log("Deleting bad date file");
+        log.debug("Deleting bad date file");
 
         try {
             Files.deleteIfExists(BAD_DATE_FILE);
@@ -146,8 +145,7 @@ public final class DateParser {
 
     private void logInvalidDate(String dateIn) {
 
-        log.atDebug()
-           .log("Invalid date format: {}", dateIn);
+        log.debug("Invalid date format: {}", dateIn);
         try {
             if (!badDatesFileChecked) {
                 if (Files.notExists(BAD_DATE_FILE)) {
@@ -160,8 +158,7 @@ public final class DateParser {
 
             Files.writeString(BAD_DATE_FILE, dateIn + '\n', StandardOpenOption.APPEND);
         } catch (IOException e) {
-            log.atError()
-               .log("Error while writing badDateFile.txt", e);
+            log.error("Error while writing badDateFile.txt", e);
         }
     }
 

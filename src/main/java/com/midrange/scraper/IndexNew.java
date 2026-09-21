@@ -1,6 +1,5 @@
 package com.midrange.scraper;
 
-import com.midrange.scraper.model.Constants;
 import com.midrange.scraper.model.Page;
 import com.midrange.scraper.model.ScraperConfig;
 import com.rometools.rome.feed.synd.SyndEntry;
@@ -57,11 +56,10 @@ public class IndexNew extends AbstractIndexer {
     }
 
     private void processList(Path path) {
-        var rssFile = path.resolve(Constants.RSS_FILENAME);
+        var rssFile = path.resolve(RSS_FILENAME);
 
         if (Files.notExists(rssFile)) {
-            log.atDebug()
-               .log("No RSS file found in {}", path);
+            log.debug("No RSS file found in {}", path);
             return;
         }
 
@@ -82,14 +80,12 @@ public class IndexNew extends AbstractIndexer {
                         .toList();
 
         if (pages.isEmpty()) {
-            log.atInfo()
-               .log("No pages to index in {}", path);
+            log.info("No pages to index in {}", path);
             return;
         }
 
         var pagesCount = pages.size();
-        log.atInfo()
-           .log("Indexing {} pages from {}", pagesCount, path);
+        log.info("Indexing {} pages from {}", pagesCount, path);
         pageCount.addAndGet(pagesCount);
         indexPages(pages);
     }

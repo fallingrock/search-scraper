@@ -9,7 +9,6 @@ import com.meilisearch.sdk.model.TaskInfo;
 import com.meilisearch.sdk.model.TaskStatus;
 import com.meilisearch.sdk.model.TasksQuery;
 import com.midrange.scraper.data.HighWaterMarkRepository;
-import com.midrange.scraper.model.Constants;
 import com.midrange.scraper.model.Page;
 import com.midrange.scraper.model.ScraperConfig;
 import lombok.AccessLevel;
@@ -17,6 +16,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONArray;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.nio.file.Files;
@@ -58,6 +58,13 @@ abstract class AbstractIndexer implements Indexer {
 
     private final String adminKey;
 
+    protected static final String MONTH_SENTINEL_FILE = "date.html";
+    protected static final String LIST_SENTINEL_FILE = "msgcount.json";
+    protected static final String RSS_FILENAME = "maillist.rss";
+    protected static final String INDEX_ID = "lists";
+    protected static final String TEMP_INDEX_ID = "temp_" + INDEX_ID;
+    protected static final int MAX_FRAGMENTATION = 30;
+
     @Setter
     @Getter
     private HighWaterMarkRepository highWaterMarkRepository;
@@ -67,8 +74,7 @@ abstract class AbstractIndexer implements Indexer {
         this.scraperConfig = scraperConfig;
 
         if (showInfo()) {
-            log.atInfo()
-               .log("Loading configuration");
+            log.info("Loading configuration");
         }
 
         baseUrl = scraperConfig.getBaseUrl();
@@ -79,10 +85,9 @@ abstract class AbstractIndexer implements Indexer {
 
     }
 
-    private Client createClient() {
+    private @NonNull Client createClient() {
         if (showInfo()) {
-            log.atInfo()
-               .log("Connecting to host at {}", searchUrl);
+            log.info("Connecting to host at {}", searchUrl);
         }
 
         var newClient = new Client(new Config(searchUrl, adminKey));
@@ -94,28 +99,36 @@ abstract class AbstractIndexer implements Indexer {
         return newClient;
     }
 
+    /**
+     * Deletes an index from the database.
+     *
+     * @param index index to delete
+     */
     protected void deleteIndex(Index index) {
         deleteIndex(index.getUid());
     }
 
+    /**
+     * Deletes an index from the database.
+     *
+     * @param indexId index id to delete
+     */
     protected void deleteIndex(String indexId) {
-        log.atInfo()
-           .log("Deleting index {}", indexId);
+        log.info("Deleting index {}", indexId);
         waitForTask(getClient().deleteIndex(indexId));
     }
 
     public void setTestMode() {
-        log.atInfo()
-           .log("Test mode enabled");
+        log.info("Test mode enabled");
 
         testMode = true;
     }
 
     private Index getListIndex() {
-        return getClient().getIndex(Constants.INDEX_ID);
+        return getClient().getIndex(INDEX_ID);
     }
 
-    protected static final Predicate<Path> isIndexable = dir -> Files.exists(dir.resolve(Constants.LIST_SENTINEL_FILE));
+    protected static final Predicate<Path> isIndexable = dir -> Files.exists(dir.resolve(LIST_SENTINEL_FILE));
 
     protected static final Comparator<Path> DIRECTORY_COMPARATOR = Comparator.comparing(Path::getFileName);
 
@@ -124,7 +137,7 @@ abstract class AbstractIndexer implements Indexer {
                      .toString()
                      .chars()
                      .allMatch(Character::isDigit) &&
-                    Files.exists(monthPath.resolve(Constants.MONTH_SENTINEL_FILE));
+                    Files.exists(monthPath.resolve(MONTH_SENTINEL_FILE));
 
     private static final String EXCLUDE_SUBJECT_EXPR = ".*(?:\\*{3,}\\s*ADMIN:|privacy statement|list guidelines).*";
 
@@ -150,21 +163,19 @@ abstract class AbstractIndexer implements Indexer {
         var count = tasks.getTotal();
 
         if (count > 0) {
-            log.atInfo()
-               .log("Canceling {} tasks", count);
+            log.info("Canceling {} tasks", count);
 
             var cancelTasksQuery = new CancelTasksQuery().setStatuses(OUTSTANDING_TASK_NAMES);
             waitForTask(getClient().cancelTasks(cancelTasksQuery));
-            log.atInfo()
-               .log("Outstanding tasks cancelled");
+            log.info("Outstanding tasks cancelled");
         } else {
-            log.atInfo()
-               .log("No outstanding tasks to cancel");
+            log.info("No outstanding tasks to cancel");
         }
     }
 
     /**
-     * Wait for the specified task to complete
+     * Wait for the specified task to complete.
+     * NOTE: This assumes the task is being run async.
      *
      * @param taskInfo task information from API
      */
@@ -202,8 +213,7 @@ abstract class AbstractIndexer implements Indexer {
             }
 
             if (currentCount > 0 && currentCount != lastCount.get()) {
-                log.atInfo()
-                   .log("Waiting for {} tasks to complete", currentCount);
+                log.info("Waiting for {} tasks to complete", currentCount);
                 lastCount.set(currentCount);
             }
 
@@ -214,7 +224,7 @@ abstract class AbstractIndexer implements Indexer {
     /**
      * Sleep for a specific number of ms
      *
-     * @param msToSleep ms to sleep, 1000 (1s) if zero
+     * @param msToSleep ms to sleep, 1000 (1s) if less than 1000.
      */
     private static void sleep(int msToSleep) {
         try {
@@ -232,35 +242,24 @@ abstract class AbstractIndexer implements Indexer {
      *
      * @param pages to index
      */
-    protected void indexPages(List<Page> pages) {
+    protected void indexPages(@NonNull List<Page> pages) {
         if (pages.isEmpty()) {
-            log.atInfo()
-               .log("No pages to index");
+            log.info("No pages to index");
             return;
         }
 
-        var lastPage = pages.getLast();
-
         var items = pages.stream()
-                         .sorted(Comparator.comparing(Page::messageNumber))
+                         .sorted()
                          .map(Page::toJson)
                          .toList();
 
-        if (items.isEmpty()) {
-            log.atInfo()
-               .log("No pages to index from {}/{}", lastPage.listname(), lastPage.month());
-            return;
-        }
+        var lastPage = pages.getLast();
 
-        var documents = new JSONArray()
-                .put(items)
-                .getJSONArray(0)
-                .toString();
+        var documents = new JSONArray(items).toString();
 
         if (isTestMode()) {
-            log.atInfo()
-               .log("Test mode: not adding {} documents from {}/{}", items.size(), lastPage.listname(),
-                       lastPage.month());
+            log.info("Test mode: not adding {} documents from {}/{}", items.size(), lastPage.listname(),
+                    lastPage.month());
             return;
         }
 
@@ -268,12 +267,11 @@ abstract class AbstractIndexer implements Indexer {
 
         getHighWaterMarkRepository().setLastMessageProcessed(lastPage);
 
-        log.atInfo()
-           .log("Added {} documents from {}/{}", items.size(), lastPage.listname(), lastPage.month());
+        log.info("Added {} documents from {}/{}", items.size(), lastPage.listname(), lastPage.month());
     }
 
     protected boolean isIndexFragmented() {
-        return (getFragmentation() > Constants.MAX_FRAGMENTATION);
+        return (getFragmentation() > MAX_FRAGMENTATION);
     }
 
     /**
@@ -281,48 +279,53 @@ abstract class AbstractIndexer implements Indexer {
      */
     protected final void compactIndex() {
         if (isTestMode()) {
-            log.atInfo()
-               .log("Test mode, not compacting indexes");
+            log.info("Test mode, not compacting indexes");
             return;
         }
 
-        log.atInfo()
-           .log("Database fragmentation is {}%", getFragmentation());
+        log.info("Database fragmentation is {}%", getFragmentation());
+
+        var indexes = Arrays.stream(getClient().getIndexes()
+                                               .getResults());
 
         runTimedFunction("Compacting indexes", () ->
-                Arrays.stream(getClient().getIndexes()
-                                         .getResults())
-                      .forEach(index -> {
-                          log.atInfo()
-                             .log("\tCompacting index '{}'", index.getUid());
-                          waitForTask(index.compact());
-                      }));
-        log.atInfo()
-           .log("Database fragmentation is now {}%", getFragmentation());
+                indexes.forEach(index -> {
+                    log.info("\tCompacting index '{}'", index.getUid());
+                    waitForTask(index.compact());
+                }));
+        log.info("Database fragmentation is now {}%", getFragmentation());
     }
 
+    /**
+     * Retrievs the current fragmentation of the database.
+     *
+     * @return fragmentation percentage
+     */
     protected int getFragmentation() {
         var stats = getClient().getStats();
 
         var databaseSize = stats.getDatabaseSize();
         if (databaseSize == 0) {
-            log.atWarn()
-               .log("Database size is 0, fragmentation is 0");
+            log.warn("Database size is 0, fragmentation is 0");
             return 0;
         }
 
         return (int) (100 - ((stats.getUsedDatabaseSize() * 100) / databaseSize));
     }
 
+    /**
+     * Run a function and log the time it took to execute.
+     *
+     * @param name     name of the function
+     * @param function runnable function
+     */
     protected void runTimedFunction(String name, Runnable function) {
         var start = Instant.now();
         function.run();
-        log.atInfo()
-           .log("{} executed in {}", name, Utility.formatDuration(start));
+        log.info("{} executed in {}", name, Utility.formatDuration(start));
     }
 
     public void shutdown() {
-        log.atDebug()
-           .log("No shutdown method");
+        log.debug("No shutdown method");
     }
 }

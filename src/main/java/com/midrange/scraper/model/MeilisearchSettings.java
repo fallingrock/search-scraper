@@ -2,7 +2,6 @@ package com.midrange.scraper.model;
 
 import com.meilisearch.sdk.Index;
 import com.meilisearch.sdk.model.*;
-import com.midrange.scraper.model.Constants.Fields;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import net.fallingrock.msutil.FilterableAttributesBuilder;
@@ -29,7 +28,7 @@ public class MeilisearchSettings {
         var stopWords = stopwordsAddOns == null
                 ? configData.getStopWords()
                 : Stream.concat(Arrays.stream(configData.getStopWords()), stopwordsAddOns.stream())
-                        .toArray(String[]::new);
+                .toArray(String[]::new);
 
         var typoTolerance = new TypoTolerance()
                 .setEnabled(false);
@@ -60,13 +59,13 @@ public class MeilisearchSettings {
 
         if (scraperConfig.isEmbedderEnabled()) {
             Embedder embedder = Embedder.builder()
-                                        .model(scraperConfig.getEmbedderModel())
-                                        .source(EmbedderSource.OLLAMA)
-                                        .url(scraperConfig.getEmbedderUrl())
-                                        .documentTemplate(DOC_TEMPLATE)
-                                        .documentTemplateMaxBytes(4096)
-                                        .apiKey(scraperConfig.getEmbedderKey())
-                                        .build();
+                    .model(scraperConfig.getEmbedderModel())
+                    .source(EmbedderSource.OLLAMA)
+                    .url(scraperConfig.getEmbedderUrl())
+                    .documentTemplate(DOC_TEMPLATE)
+                    .documentTemplateMaxBytes(4096)
+                    .apiKey(scraperConfig.getEmbedderKey())
+                    .build();
             embedderMap.put("default", embedder);
         }
 
