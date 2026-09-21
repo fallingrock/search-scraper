@@ -1,5 +1,6 @@
 package com.midrange.scraper;
 
+import com.midrange.scraper.model.LastMessageProcessed;
 import com.midrange.scraper.model.ScraperConfig;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -13,11 +14,14 @@ public class IndexerShow extends AbstractIndexer {
         super(scraperConfig);
     }
 
+    private static void logData(LastMessageProcessed l) {
+        log.info("{}: month {}, message {}", l.list(), l.month(), l.messageNumber());
+    }
+
     @Override
     public void execute() {
         getHighWaterMarkRepository().getLastMessagesProcessed()
-                                    .forEach(l -> log.info("{}: month {}, message {}",
-                                            l.list(), l.month(), l.messageNumber()));
+                                    .forEach(IndexerShow::logData);
     }
 
     @Override
