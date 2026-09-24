@@ -9,7 +9,6 @@ import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
-import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -49,7 +48,7 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
 
     @Override
     public LastMessageProcessed getLastMessageProcessed(String list) {
-        SqlParameterSource parms = new MapSqlParameterSource("listname", list);
+        var parms = new MapSqlParameterSource("listname", list);
         return namedParameterJdbcTemplate.query(GET_LAST_MESSAGE, parms, lmpMapper)
                                          .stream()
                                          .findFirst()
@@ -74,7 +73,7 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
 
     @Override
     public void setLastMessageProcessed(@NonNull Page page) {
-        SqlParameterSource params = new MapSqlParameterSource()
+        var params = new MapSqlParameterSource()
                 .addValue("listname", page.listname())
                 .addValue("month", page.month())
                 .addValue("message", page.messageNumber());

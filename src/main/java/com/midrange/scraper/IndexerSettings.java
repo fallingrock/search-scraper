@@ -34,7 +34,7 @@ public class IndexerSettings extends AbstractIndexer {
 
         try {
             var prettyJson = writer.writeValueAsString(settings);
-            log.info("Settings:\n{}", prettyJson);
+            log.info("Settings for {}:\n{}", index.getUid(), prettyJson);
         } catch (JsonProcessingException e) {
             throw new IndexingException(e);
         }

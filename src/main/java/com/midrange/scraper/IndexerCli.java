@@ -33,8 +33,6 @@ public class IndexerCli extends CommandRegistryAutoConfiguration {
             args = new String[]{"help"};
         }
 
-        log.info("{} build {}", IndexerCli.class.getSimpleName(), Utility.getApplicationVersion());
-
         var lockAcquired = new AtomicBoolean(false);
 
         try (var file = new RandomAccessFile(LOCK_FILE, "rw");
