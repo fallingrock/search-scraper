@@ -1,3 +1,4 @@
+//file:noinspection GroovyAssignabilityCheck
 plugins {
     id 'java'
     id 'idea'
@@ -52,7 +53,7 @@ dependencies {
     // CLI command parsing & dispatch. The built-in commands (help, history, clear, exit,
     // script, quit) live in spring-shell-core-autoconfigure itself - not a separate module -
     // so they're disabled via spring.shell.command.*.enabled in application.properties instead.
-    def springShellVersion = '4.0.4-SNAPSHOT'
+    def springShellVersion = '4.0.3'
 
     implementation "org.springframework.shell:spring-shell-starter:$springShellVersion"
     implementation "org.springframework.shell:spring-shell-core:$springShellVersion"

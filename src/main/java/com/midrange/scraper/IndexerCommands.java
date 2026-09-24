@@ -11,11 +11,8 @@ import org.springframework.shell.core.command.annotation.Command;
 import org.springframework.shell.core.command.annotation.Option;
 import org.springframework.stereotype.Component;
 
-import java.io.File;
-import java.io.RandomAccessFile;
 import java.time.Instant;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 import static com.midrange.scraper.Utility.formatDuration;
@@ -23,9 +20,10 @@ import static com.midrange.scraper.Utility.formatDuration;
 @Slf4j
 @Component
 public class IndexerCommands {
-    private static final File LOCK_FILE = new File("indexer.lock");
     public static final String TEST_MODE_DESCRIPTION = "Test mode (skip waiting for task completion, compact, & snapshot)";
     public static final String VERBOSE_DESCRIPTION = "Enable verbose logging";
+    public static final String VERBOSE_OPTION = "verbose";
+    public static final String TEST_OPTION = "test";
 
     private final HighWaterMarkRepository highWaterMarkRepository;
     private final ScraperConfig scraperConfig;
@@ -40,10 +38,9 @@ public class IndexerCommands {
     public void indexAll(
             @Option(longName = "lists", description = "Comma-separated lists to index (default: all)")
             List<String> lists,
-            @Option(longName = "test",
-                    description = TEST_MODE_DESCRIPTION)
+            @Option(longName = TEST_OPTION, description = TEST_MODE_DESCRIPTION)
             boolean test,
-            @Option(longName = "verbose", description = VERBOSE_DESCRIPTION)
+            @Option(longName = VERBOSE_OPTION, description = VERBOSE_DESCRIPTION)
             boolean verbose) {
         runIndexer(verbose, test, () -> new IndexAll(lists, scraperConfig));
     }
@@ -52,24 +49,23 @@ public class IndexerCommands {
     public void indexNew(
             @Option(longName = "clean", description = "Clear high watermark database")
             boolean clean,
-            @Option(shortName = 't', longName = "test",
-                    description = TEST_MODE_DESCRIPTION)
+            @Option(longName = TEST_OPTION, description = TEST_MODE_DESCRIPTION)
             boolean test,
-            @Option(longName = "verbose", description = VERBOSE_DESCRIPTION)
+            @Option(longName = VERBOSE_OPTION, description = VERBOSE_DESCRIPTION)
             boolean verbose) {
         runIndexer(verbose, test, () -> new IndexNew(clean, scraperConfig));
     }
 
     @Command(name = "show", description = "Show last message processed")
     public void show(
-            @Option(longName = "verbose", description = VERBOSE_DESCRIPTION)
+            @Option(longName = VERBOSE_OPTION, description = VERBOSE_DESCRIPTION)
             boolean verbose) {
         runIndexer(verbose, false, () -> new IndexerShow(scraperConfig));
     }
 
     @Command(name = "settings", description = "Display index settings")
     public void settings(
-            @Option(longName = "verbose", description = VERBOSE_DESCRIPTION)
+            @Option(longName = VERBOSE_OPTION, description = VERBOSE_DESCRIPTION)
             boolean verbose) {
         runIndexer(verbose, false, () -> new IndexerSettings(scraperConfig));
     }
@@ -80,20 +76,7 @@ public class IndexerCommands {
             rootLogger.setLevel(Level.TRACE);
         }
 
-        log.info("{} build {}", IndexerCli.class.getSimpleName(), Utility.getApplicationVersion());
-
-        var lockAcquired = new AtomicBoolean(false);
-
-        try (var file = new RandomAccessFile(LOCK_FILE, "rw");
-             var channel = file.getChannel();
-             var lock = channel.tryLock()) {
-
-            if (lock == null) {
-                throw new LockException("A scraper session is already running");
-            }
-
-            lockAcquired.set(true);
-
+        try {
             var indexer = indexerFactory.get();
             indexer.setHighWaterMarkRepository(highWaterMarkRepository);
 
@@ -109,13 +92,7 @@ public class IndexerCommands {
                 log.info("Index {} finished in {}", indexer.getCommandName(), formatDuration(start));
             }
         } catch (Exception e) {
-            log.atError()
-               .log(e.getMessage(), e);
-            System.exit(100);
-        } finally {
-            if (lockAcquired.get() && !LOCK_FILE.delete()) {
-                log.warn("Failed to delete lock file {}", LOCK_FILE);
-            }
+            throw new IndexingException(e);
         }
     }
 }

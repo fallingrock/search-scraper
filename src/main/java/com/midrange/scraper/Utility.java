@@ -3,6 +3,7 @@ package com.midrange.scraper;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
+import java.net.URL;
 import java.text.MessageFormat;
 import java.time.Duration;
 import java.time.Instant;
@@ -24,9 +25,8 @@ public final class Utility {
 
     public static String getApplicationVersion() {
 
-        var cl = IndexerCli.class.getClassLoader();
         try {
-            var url = Objects.requireNonNull(cl.getResource("META-INF/MANIFEST.MF"));
+            var url = getResourceUrl("META-INF/MANIFEST.MF");
             var manifest = new Manifest(url.openStream());
             var version = manifest.getMainAttributes();
 
@@ -37,5 +37,9 @@ public final class Utility {
         }
 
         return "<unknown>";
+    }
+
+    public static URL getResourceUrl(String resourceName) {
+        return Objects.requireNonNull(IndexerCli.class.getClassLoader().getResource(resourceName));
     }
 }

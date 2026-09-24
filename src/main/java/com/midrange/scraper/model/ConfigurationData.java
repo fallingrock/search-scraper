@@ -1,6 +1,7 @@
 package com.midrange.scraper.model;
 
 import com.midrange.scraper.ConfigurationException;
+import com.midrange.scraper.Utility;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.fallingrock.msutil.SynonymUtils;
@@ -140,8 +141,7 @@ public final class ConfigurationData {
     }
 
     private @NonNull Path getResourcePath(String folder) throws URISyntaxException, IOException {
-        URI uri = Objects.requireNonNull(getClass().getClassLoader()
-                                                   .getResource(folder))
+        URI uri = Utility.getResourceUrl(folder)
                          .toURI();
         Path stopwordPath;
 
