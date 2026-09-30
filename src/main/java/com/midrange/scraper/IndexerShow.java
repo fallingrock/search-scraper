@@ -1,7 +1,7 @@
 package com.midrange.scraper;
 
+import com.midrange.scraper.config.ScraperConfig;
 import com.midrange.scraper.model.LastMessageProcessed;
-import com.midrange.scraper.model.ScraperConfig;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 

@@ -5,7 +5,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.meilisearch.sdk.model.Settings;
-import com.midrange.scraper.model.ScraperConfig;
+import com.midrange.scraper.config.ScraperConfig;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 

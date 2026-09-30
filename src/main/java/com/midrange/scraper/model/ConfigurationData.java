@@ -171,15 +171,15 @@ public final class ConfigurationData {
         }
     }
 
-    private static Map<String, String[]> releaseGenerator(int major, int minor) {
-        var releaseNames = listFormater(RELEASE_FORMATS, major, minor);
-        return synonymGenerator(releaseNames);
-    }
-
     private static List<String> listFormater(List<String> formats, Object... values) {
         return formats.stream()
                       .map(format -> MessageFormat.format(format, values))
                       .toList();
+    }
+
+    private static Map<String, String[]> releaseGenerator(int major, int minor) {
+        var releaseNames = listFormater(RELEASE_FORMATS, major, minor);
+        return synonymGenerator(releaseNames);
     }
 
     /**

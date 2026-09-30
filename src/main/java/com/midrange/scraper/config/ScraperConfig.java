@@ -1,4 +1,4 @@
-package com.midrange.scraper.model;
+package com.midrange.scraper.config;
 
 import lombok.Getter;
 import org.springframework.beans.factory.annotation.Autowired;

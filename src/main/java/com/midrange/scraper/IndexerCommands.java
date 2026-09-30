@@ -2,8 +2,8 @@ package com.midrange.scraper;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
+import com.midrange.scraper.config.ScraperConfig;
 import com.midrange.scraper.data.HighWaterMarkRepository;
-import com.midrange.scraper.model.ScraperConfig;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
