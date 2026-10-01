@@ -6,6 +6,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jsoup.safety.Cleaner;
+import org.jsoup.safety.Safelist;
+import org.jsoup.select.Elements;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -22,7 +25,11 @@ public class PageParser {
 
     private final Path basePath;
     private static final Pattern HEADERS_PATTERN = Pattern.compile("from|date",
-            Pattern.CASE_INSENSITIVE);
+                                                                   Pattern.CASE_INSENSITIVE);
+
+    private static String[] splitListItem(String h) {
+        return h.split(":", 2);
+    }
 
     /**
      * Parses the content of a file located at the provided path and extracts structured information
@@ -61,14 +68,17 @@ public class PageParser {
                        .text();
     }
 
-    private static final String TEXT_REMOVE = Stream.of("\\s\\s",
-                                                            "\\n",
-                                                            "<!--X-.+-->")
+    private static final String TEXT_REMOVE = Stream.of("\\s\\s", "\\n")
                                                     .collect(Collectors.joining("|", "(", ")"));
 
     private static final Pattern TEXT_REMOVE_PATTERN = Pattern.compile(TEXT_REMOVE);
 
-    private static final List<String> HTML_TAGS_TO_REMOVE = List.of("blockquote", "a", "br");
+    private static final List<String> HTML_TAGS_TO_REMOVE = List.of("a", "blockquote", "br", "i");
+
+    private static final Safelist SAFELIST = Safelist.relaxed()
+                                                     .addAttributes("div", "id");
+
+    private static final Cleaner DOC_CLEANER = new Cleaner(SAFELIST);
 
     /**
      * Extracts the body content from the provided HTML {@code Document}. This method
@@ -82,11 +92,13 @@ public class PageParser {
      */
     @NotNull
     private static String extractBody(Document document) {
-        var bodyDoc = document.select("#msgbody");
+        var bodyDoc = DOC_CLEANER.clean(document)
+                                 .select("#msgbody");
 
         // remove all unneeded html tags
-        HTML_TAGS_TO_REMOVE.forEach(t -> bodyDoc.select(t)
-                                                .remove());
+        HTML_TAGS_TO_REMOVE.stream()
+                           .map(bodyDoc::select)
+                           .forEach(Elements::remove);
 
         return TEXT_REMOVE_PATTERN.matcher(bodyDoc.text())
                                   .replaceAll(" ")
@@ -97,7 +109,7 @@ public class PageParser {
         return document.select("table#header-table ul li")
                        .stream()
                        .map(Element::text)
-                       .map(h -> h.split(":", 2))
+                       .map(PageParser::splitListItem)
                        .filter(headerMatches)
                        .collect(Collectors.toMap(
                                h -> h[0].toLowerCase(),
