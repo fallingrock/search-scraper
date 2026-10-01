@@ -59,7 +59,7 @@ dependencies {
     implementation "org.springframework.shell:spring-shell-core:$springShellVersion"
 
     // Logging: SLF4J API + Logback implementation
-    implementation 'org.slf4j:slf4j-api:2.0.19'
+    implementation 'org.slf4j:slf4j-api:2.0.20'
     implementation 'ch.qos.logback:logback-classic:1.6.3'
 
     compileOnly "org.projectlombok:lombok:$lombokVersion"
