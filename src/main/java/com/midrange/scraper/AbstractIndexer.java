@@ -142,7 +142,7 @@ abstract class AbstractIndexer implements Indexer {
     private static final String EXCLUDE_SUBJECT_EXPR = ".*(?:\\*{3,}\\s*ADMIN:|privacy statement|list guidelines).*";
 
     private static final Pattern EXCLUDE_SUBJECT_PATTERN = Pattern.compile(EXCLUDE_SUBJECT_EXPR,
-            Pattern.CASE_INSENSITIVE);
+                                                                           Pattern.CASE_INSENSITIVE);
 
     protected static final Predicate<Page> includePage =
             page -> !EXCLUDE_SUBJECT_PATTERN.matcher(page.subject())
@@ -190,8 +190,7 @@ abstract class AbstractIndexer implements Indexer {
                     continueWaiting.set(false);
                 }
             } catch (MeilisearchTimeoutException e) {
-                log.atTrace()
-                   .log(e.toString());
+                log.trace(e.toString());
                 sleep(ONE_SECOND);
             }
         }
@@ -259,7 +258,7 @@ abstract class AbstractIndexer implements Indexer {
 
         if (isTestMode()) {
             log.info("Test mode: not adding {} documents from {}/{}", items.size(), lastPage.listname(),
-                    lastPage.month());
+                     lastPage.month());
             return;
         }
 

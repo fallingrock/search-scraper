@@ -56,17 +56,17 @@ public class MeilisearchSettings {
             """;
 
     private HashMap<String, Embedder> createEmbedders() {
-        HashMap<String, Embedder> embedderMap = new HashMap<>();
+        var embedderMap = new HashMap<String, Embedder>();
 
         if (scraperConfig.isEmbedderEnabled()) {
-            Embedder embedder = Embedder.builder()
-                                        .model(scraperConfig.getEmbedderModel())
-                                        .source(EmbedderSource.OLLAMA)
-                                        .url(scraperConfig.getEmbedderUrl())
-                                        .documentTemplate(DOC_TEMPLATE)
-                                        .documentTemplateMaxBytes(4096)
-                                        .apiKey(scraperConfig.getEmbedderKey())
-                                        .build();
+            var embedder = Embedder.builder()
+                                   .model(scraperConfig.getEmbedderModel())
+                                   .source(EmbedderSource.OLLAMA)
+                                   .url(scraperConfig.getEmbedderUrl())
+                                   .documentTemplate(DOC_TEMPLATE)
+                                   .documentTemplateMaxBytes(4096)
+                                   .apiKey(scraperConfig.getEmbedderKey())
+                                   .build();
             embedderMap.put("default", embedder);
         }
 

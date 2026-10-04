@@ -7,6 +7,8 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.regex.Pattern;
 
+import static java.lang.Integer.parseInt;
+
 /**
  * Represents a page with metadata and content, typically retrieved from
  * a web-based source. This record includes details such as the page URL,
@@ -34,7 +36,7 @@ public record Page(String url, String subject, String body, String author,
     }
 
     public int year() {
-        return Integer.parseInt(group(MONTH_GROUP).substring(0, 4));
+        return parseInt(group(MONTH_GROUP).substring(0, 4));
     }
 
     public String listname() {
@@ -42,7 +44,7 @@ public record Page(String url, String subject, String body, String author,
     }
 
     public int month() {
-        return Integer.parseInt(group(MONTH_GROUP));
+        return parseInt(group(MONTH_GROUP));
     }
 
     public long sequence() {
@@ -50,28 +52,28 @@ public record Page(String url, String subject, String body, String author,
     }
 
     public int messageNumber() {
-        return Integer.parseInt(group(MSG_NUMBER_GROUP));
+        return parseInt(group(MSG_NUMBER_GROUP));
     }
 
     public String key() {
         return String.format("%s_%06d_%05d", listname(), month(), messageNumber());
     }
 
-    private static final Comparator<Page> PAGE_COMPARATOR = Comparator.comparing(Page::listname)
-            .thenComparing(Page::month)
-            .thenComparing(Page::messageNumber);
-
     public JSONObject toJson() {
         return new JSONObject().put(Fields.ID, key())
-                .put(Fields.SUBJECT, subject())
-                .put(Fields.LISTNAME, listname())
-                .put(Fields.URL, url())
-                .put(Fields.AUTHOR, author())
-                .put(Fields.DATETIME, dateTime())
-                .put(Fields.SEQUENCE, sequence())
-                .put(Fields.YEAR, year())
-                .put(Fields.BODY, body());
+                               .put(Fields.SUBJECT, subject())
+                               .put(Fields.LISTNAME, listname())
+                               .put(Fields.URL, url())
+                               .put(Fields.AUTHOR, author())
+                               .put(Fields.DATETIME, dateTime())
+                               .put(Fields.SEQUENCE, sequence())
+                               .put(Fields.YEAR, year())
+                               .put(Fields.BODY, body());
     }
+
+    private static final Comparator<Page> PAGE_COMPARATOR = Comparator.comparing(Page::listname)
+                                                                      .thenComparing(Page::month)
+                                                                      .thenComparing(Page::messageNumber);
 
     @Override
     public int compareTo(@NonNull Page other) {

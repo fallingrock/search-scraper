@@ -64,8 +64,7 @@ public class IndexAll extends AbstractIndexer {
 
         tempIndex.updateSettings(settingsBuilder.getSettings());
 
-        log.atInfo()
-           .log("Temp index configured");
+        log.info("Temp index configured");
 
         log.info("Creating database");
         getHighWaterMarkRepository().create();

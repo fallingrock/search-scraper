@@ -133,8 +133,7 @@ public final class DateParser {
                 formatter.used();
                 return zonedDateTime;
             } catch (DateTimeParseException e) {
-                log.atTrace()
-                   .log(e.getMessage());
+                log.trace(e.getMessage());
             }
         }
 
@@ -168,41 +167,41 @@ public final class DateParser {
 
         formatters.add(new Formatter(DateTimeFormatter.RFC_1123_DATE_TIME));
         formatters.add(new Formatter(new DateTimeFormatterBuilder()
-                .optionalStart()
-                .appendPattern("EEE")
-                .appendLiteral(", ")
-                .optionalEnd()
-                .appendPattern("d MMM ")
-                .optionalStart()
-                .appendPattern("yyyy")
-                .optionalEnd()
-                .optionalStart()
-                .appendValueReduced(ChronoField.YEAR, 2, 2, 1900)
-                .optionalEnd()
-                .appendLiteral(' ')
-                .appendPattern("H:mm")
-                .optionalStart()
-                .appendLiteral(':')
-                .appendPattern("ss")
-                .optionalEnd()
-                // zone offset
-                .optionalStart()
-                .appendLiteral(' ')
-                .appendPattern("Z")
-                .optionalEnd()
-                // zone name, with optional paren
-                .optionalStart()
-                .appendLiteral(' ')
-                .optionalStart()
-                .appendLiteral('(')
-                .optionalEnd()
-                .appendPattern("z")
-                .optionalStart()
-                .appendLiteral(')')
-                .optionalEnd()
-                .optionalEnd()
-                .parseDefaulting(ChronoField.OFFSET_SECONDS, 0) // assume UTC if no zone
-                .toFormatter(Locale.ENGLISH)
+                                             .optionalStart()
+                                             .appendPattern("EEE")
+                                             .appendLiteral(", ")
+                                             .optionalEnd()
+                                             .appendPattern("d MMM ")
+                                             .optionalStart()
+                                             .appendPattern("yyyy")
+                                             .optionalEnd()
+                                             .optionalStart()
+                                             .appendValueReduced(ChronoField.YEAR, 2, 2, 1900)
+                                             .optionalEnd()
+                                             .appendLiteral(' ')
+                                             .appendPattern("H:mm")
+                                             .optionalStart()
+                                             .appendLiteral(':')
+                                             .appendPattern("ss")
+                                             .optionalEnd()
+                                             // zone offset
+                                             .optionalStart()
+                                             .appendLiteral(' ')
+                                             .appendPattern("Z")
+                                             .optionalEnd()
+                                             // zone name, with optional paren
+                                             .optionalStart()
+                                             .appendLiteral(' ')
+                                             .optionalStart()
+                                             .appendLiteral('(')
+                                             .optionalEnd()
+                                             .appendPattern("z")
+                                             .optionalStart()
+                                             .appendLiteral(')')
+                                             .optionalEnd()
+                                             .optionalEnd()
+                                             .parseDefaulting(ChronoField.OFFSET_SECONDS, 0) // assume UTC if no zone
+                                             .toFormatter(Locale.ENGLISH)
         ));
 
         formatters.add(new Formatter("[EEE ]MMM dd HH:mm:ss yyyy"));

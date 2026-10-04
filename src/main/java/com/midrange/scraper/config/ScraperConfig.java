@@ -1,7 +1,7 @@
 package com.midrange.scraper.config;
 
 import lombok.Getter;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
@@ -40,6 +40,7 @@ import java.util.List;
 @Configuration
 @PropertySource("file:.env")
 @Getter
+@RequiredArgsConstructor
 public class ScraperConfig {
     private final Environment env;
 
@@ -59,11 +60,6 @@ public class ScraperConfig {
     private String embedderModel;
     @Value("${VALID_LISTS}")
     private List<String> validLists;
-
-    @Autowired
-    public ScraperConfig(Environment env) {
-        this.env = env;
-    }
 
     public boolean isEmbedderEnabled() {
         return embedderUrl != null && !embedderUrl.isBlank();

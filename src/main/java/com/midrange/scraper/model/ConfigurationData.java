@@ -8,7 +8,6 @@ import net.fallingrock.msutil.SynonymUtils;
 import org.jspecify.annotations.NonNull;
 
 import java.io.IOException;
-import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.*;
 import java.text.MessageFormat;
@@ -30,7 +29,8 @@ public final class ConfigurationData {
     private static final List<String> S3X_FORMATS = List.of("S/{0}", "System/{0}", "Sys/{0}", "S{0}");
     private static final List<String> ARCH_FORMATS = List.of("{0}bit", "{0} bit", "{0}-bit");
 
-    private static final List<String> IBMI_NAMES = List.of("IBM i", "IBMi", "AS/400", "AS400", "System i", "Systemi", "iSeries");
+    private static final List<String> IBMI_NAMES = List.of("IBM i", "IBMi", "AS/400", "AS400", "System i", "Systemi",
+                                                           "iSeries");
 
     public ConfigurationData() {
         populateConfiguration();
@@ -38,7 +38,7 @@ public final class ConfigurationData {
 
     private static Map<String, String[]> synonymFormatter(List<String> formats, Object... values) {
 
-        Map<String, String[]> mappedValues = new TreeMap<>();
+        var mappedValues = new TreeMap<String, String[]>();
 
         Arrays.stream(values)
               .map(value -> listFormater(formats, value))
@@ -104,7 +104,7 @@ public final class ConfigurationData {
     private static final String STOPWORD_FOLDER = "stopwords";
 
     private void loadDictionary() {
-        List<String> dictionaryList = new ArrayList<>();
+        var dictionaryList = new ArrayList<String>();
 
         try {
             getTextFromFile(getResourcePath(CONFIG_FOLDER).resolve(DICTIONARY_TXT))
@@ -117,20 +117,24 @@ public final class ConfigurationData {
         dictionary = dictionaryList.toArray(new String[0]);
     }
 
+    private static final Predicate<String> IS_NOT_EMPTY = w -> !w.isEmpty();
+
     public String[] getStopWords() {
-        Set<String> stopwords = new LinkedHashSet<>();
+        var stopwords = new LinkedHashSet<String>();
 
         // Look up the directory via the class loader
         try {
-            Path stopwordPath = getResourcePath(STOPWORD_FOLDER);
+            var stopwordPath = getResourcePath(STOPWORD_FOLDER);
 
             log.debug("Loading stopword files from {}", stopwordPath);
 
             // Stream through the paths to extract file names or process contents
-            try (Stream<Path> walk = Files.walk(stopwordPath, 1)) {
+            try (var walk = Files.walk(stopwordPath, 1)) {
                 walk.filter(Files::isRegularFile)
                     .filter(isTextFile)
                     .flatMap(ConfigurationData::getTextFromFile)
+                    .filter(IS_NOT_EMPTY)
+                    .sorted()
                     .forEach(stopwords::add);
             }
         } catch (URISyntaxException | IOException e) {
@@ -141,7 +145,7 @@ public final class ConfigurationData {
     }
 
     private @NonNull Path getResourcePath(String folder) throws URISyntaxException, IOException {
-        URI uri = Utility.getResourceUrl(folder)
+        var uri = Utility.getResourceUrl(folder)
                          .toURI();
         Path stopwordPath;
 
