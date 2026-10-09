@@ -15,7 +15,7 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.time.temporal.ChronoField;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
 
 /**
  * A utility class for parsing date strings into LocalDateTime objects using a variety of predefined
@@ -44,7 +44,7 @@ public final class DateParser {
     public static final LocalDateTime INVALID_DATE = LocalDateTime.ofEpochSecond(0, 0, ZoneOffset.UTC);
 
     @Getter
-    private static class Formatter {
+    private static class Formatter implements Comparable<Formatter> {
         private final DateTimeFormatter formatter;
         private long useCount;
 
@@ -61,13 +61,18 @@ public final class DateParser {
         }
 
         public String toString() {
-            return formatter.toFormat() + ", used " + useCount + " times";
+            return "%s, used %d times".formatted(formatter.toFormat(), useCount);
+        }
+
+        @Override
+        public int compareTo(Formatter o) {
+            return Long.compare(useCount, o.useCount) * -1;
         }
     }
 
     private final List<Formatter> formatters = new ArrayList<>();
 
-    private static final Map<String, String> TZ_REPLACEMENTS = new HashMap<>();
+    private final Map<Pattern, String> tzReplacements = new HashMap<>();
 
     private static final Path BAD_DATE_FILE = Path.of("bad-dates.txt");
 
@@ -81,30 +86,6 @@ public final class DateParser {
         }
     }
 
-    private void initialize() {
-        buildFormatters();
-    }
-
-    static {
-        TZ_REPLACEMENTS.put("ARST", "America/Buenos_Aires");
-        TZ_REPLACEMENTS.put("ART", "America/Argentina/Buenos_Aires");
-        TZ_REPLACEMENTS.put("SMT", "+0400");
-        TZ_REPLACEMENTS.put("SGT", "+0800");
-        TZ_REPLACEMENTS.put("ZE2", "+0200");
-        TZ_REPLACEMENTS.put("BST[+-]\\d+", "+0000");
-        TZ_REPLACEMENTS.put("GST", "+0400");
-        TZ_REPLACEMENTS.put("GDT", "+0100");
-        TZ_REPLACEMENTS.put(" \\(.*\\)|\"|\\+-\\d+|(?:\\+|-)\\d{5,}$", "");
-        TZ_REPLACEMENTS.put("est|EST4EDT|EST\\d", "EST");
-        TZ_REPLACEMENTS.put("GMT\\+", "+");
-        TZ_REPLACEMENTS.put("\\s(?:\\+|-)\\s?\\d{1,3}$", "");
-        TZ_REPLACEMENTS.put("--", "-");
-        TZ_REPLACEMENTS.put(" (\\d{1,2}:\\d{2}) ", " $1:00 ");
-        TZ_REPLACEMENTS.put(" (?:\\+|-)\\d{5,}.+", "");
-        TZ_REPLACEMENTS.put("^[a-zA-Z]+,?\\s?", "");
-        TZ_REPLACEMENTS.put("(\\d{1,2} \\w{3} \\d{4} \\d{1,2}:\\d\\d:\\d\\d) (\\d{4})", "$1 +$2");
-    }
-
     /**
      * Parses a given date string, attempting to match it to various predefined date formats.
      * If a match is found, the string is converted into a {@link LocalDateTime} object.
@@ -116,16 +97,12 @@ public final class DateParser {
      */
     public LocalDateTime parseDate(String dateIn) {
 
-        var dateHolder = new AtomicReference<>(dateIn);
+        var dateToParse = dateIn;
+        for (var entry : tzReplacements.entrySet()) {
+            dateToParse = entry.getKey().matcher(dateToParse).replaceAll(entry.getValue());
+        }
 
-        TZ_REPLACEMENTS.forEach((s, t) -> dateHolder.set(dateHolder.get()
-                                                                   .replaceAll(s, t)
-                                                                   .trim()));
-
-        var dateToParse = dateHolder.get();
-
-        formatters.sort(Comparator.comparing(Formatter::getUseCount)
-                                  .reversed());
+        formatters.sort(Comparator.naturalOrder());
 
         for (Formatter formatter : formatters) {
             try {
@@ -163,8 +140,14 @@ public final class DateParser {
 
     public static final String ZONE_SPEC = "[,][ O][ Z][[ ]z][[ ]X][[ ]x]";
 
-    private void buildFormatters() {
+    private void initialize() {
 
+        buildTimezoneReplacements();
+
+        buildTimezoneFormatters();
+    }
+
+    private void buildTimezoneFormatters() {
         formatters.add(new Formatter(DateTimeFormatter.RFC_1123_DATE_TIME));
         formatters.add(new Formatter(new DateTimeFormatterBuilder()
                                              .optionalStart()
@@ -210,5 +193,29 @@ public final class DateParser {
         formatters.add(new Formatter("d-MMM-yyyy HH:mm[:ss][,]" + ZONE_SPEC));
         formatters.add(new Formatter("d MMM yy HH:mm[:ss][,]" + ZONE_SPEC));
         formatters.add(new Formatter("d MMM yy HH:mma"));
+    }
+
+    private void buildTimezoneReplacements() {
+        var tempTzReplacements = new HashMap<String, String>();
+
+        tempTzReplacements.put("ARST", "America/Buenos_Aires");
+        tempTzReplacements.put("ART", "America/Argentina/Buenos_Aires");
+        tempTzReplacements.put("SMT", "+0400");
+        tempTzReplacements.put("SGT", "+0800");
+        tempTzReplacements.put("ZE2", "+0200");
+        tempTzReplacements.put("BST[+-]\\d+", "+0000");
+        tempTzReplacements.put("GST", "+0400");
+        tempTzReplacements.put("GDT", "+0100");
+        tempTzReplacements.put(" \\(.*\\)|\"|\\+-\\d+|(?:\\+|-)\\d{5,}$", "");
+        tempTzReplacements.put("est|EST4EDT|EST\\d", "EST");
+        tempTzReplacements.put("GMT\\+", "+");
+        tempTzReplacements.put("\\s(?:\\+|-)\\s?\\d{1,3}$", "");
+        tempTzReplacements.put("--", "-");
+        tempTzReplacements.put(" (\\d{1,2}:\\d{2}) ", " $1:00 ");
+        tempTzReplacements.put(" (?:\\+|-)\\d{5,}.+", "");
+        tempTzReplacements.put("^[a-zA-Z]+,?\\s?", "");
+        tempTzReplacements.put("(\\d{1,2} \\w{3} \\d{4} \\d{1,2}:\\d\\d:\\d\\d) (\\d{4})", "$1 +$2");
+
+        tempTzReplacements.forEach((p, t) -> tzReplacements.put(Pattern.compile(p), t));
     }
 }
