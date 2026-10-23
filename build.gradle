@@ -38,7 +38,7 @@ repositories {
 dependencies {
     // Meilisearch client
     implementation 'com.meilisearch.sdk:meilisearch-java:0.22.1'
-    implementation 'net.fallingrock.msutil:meilisearch-util:0.1-SNAPSHOT'
+    implementation(project(":meilisearch-util"))
 
     // Parsing: archive HTML, RSS feeds, JSON
     implementation 'org.jsoup:jsoup:1.23.2'

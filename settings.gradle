@@ -3,3 +3,8 @@ plugins {
 }
 
 rootProject.name = 'search-scraper'
+
+include ':meilisearch-util'
+
+// Provide the path relative to this settings.gradle file
+project(':meilisearch-util').projectDir = new File(settingsDir, '../meilisearch-util')
