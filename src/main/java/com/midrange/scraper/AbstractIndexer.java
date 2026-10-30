@@ -15,6 +15,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import net.fallingrock.msutil.GeneralUtils;
 import org.json.JSONArray;
 import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
@@ -85,7 +86,7 @@ abstract class AbstractIndexer implements Indexer {
 
     }
 
-    private @NonNull Client createClient() {
+   private @NonNull Client createClient() {
         if (showInfo()) {
             log.info("Connecting to host at {}", searchUrl);
         }
@@ -95,6 +96,9 @@ abstract class AbstractIndexer implements Indexer {
         if (!newClient.isHealthy()) {
             throw new HostHealthException(searchUrl);
         }
+
+        var msVer = GeneralUtils.parseVersion(getClient().getVersion());
+        log.info("Using Meilisearch version {}", msVer.getPkgVersion());
 
         return newClient;
     }

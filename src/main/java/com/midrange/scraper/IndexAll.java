@@ -38,8 +38,6 @@ public class IndexAll extends AbstractIndexer {
     }
 
     private void setupIndex() {
-        log.info("Using Meilisearch version {}", getClient().getVersion());
-
         log.info("Setting up index");
 
         DateParser.deleteBadDateFile();
@@ -86,7 +84,7 @@ public class IndexAll extends AbstractIndexer {
     }
 
     public void execute() {
-        setupIndex();
+        runTimedFunction("Setup Index", this::setupIndex);
 
         runTimedFunction("Process months", () -> {
             try (var paths = Files.list(getRootDir())) {
@@ -103,7 +101,7 @@ public class IndexAll extends AbstractIndexer {
 
         log.info("{} pages indexed", pageCounter.get());
 
-        completeIndexing();
+        runTimedFunction("Complete indexing", this::completeIndexing);
     }
 
     private boolean selectList(Path path) {
