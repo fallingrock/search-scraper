@@ -15,7 +15,7 @@ public class IndexerShow extends AbstractIndexer {
     }
 
     private static void logData(LastMessageProcessed l) {
-        log.info("{}: month {}, message {}", l.list(), l.month(), l.messageNumber());
+        log.info("{}: month {}, message {}", l.listname(), l.month(), l.messageNumber());
     }
 
     @Override

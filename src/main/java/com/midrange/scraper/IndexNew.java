@@ -2,6 +2,7 @@ package com.midrange.scraper;
 
 import com.midrange.scraper.config.ScraperConfig;
 import com.midrange.scraper.model.Page;
+import com.midrange.scraper.model.PageSequence;
 import com.rometools.rome.feed.synd.SyndEntry;
 import com.rometools.rome.feed.synd.SyndFeed;
 import com.rometools.rome.io.FeedException;
@@ -90,8 +91,8 @@ public class IndexNew extends AbstractIndexer {
         indexPages(pages);
     }
 
-    private boolean pageNotIndexed(Page page) {
-        var lastPage = getHighWaterMarkRepository().getLastMessageProcessed(page.listname());
+    private boolean pageNotIndexed(PageSequence page) {
+        PageSequence lastPage = getHighWaterMarkRepository().getLastMessageProcessed(page.listname());
 
         return page.getSequence() > lastPage.getSequence();
     }

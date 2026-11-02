@@ -11,6 +11,13 @@ public interface PageSequence {
     long getSequence();
 
     /**
+     * Retrieve list name
+     *
+     * @return listname
+     */
+    String listname();
+
+    /**
      * Calculate absolute sequence of a message using month/year + message number
      *
      * @return sequence of message
