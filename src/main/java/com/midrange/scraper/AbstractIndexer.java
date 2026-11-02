@@ -97,7 +97,7 @@ abstract class AbstractIndexer implements Indexer {
             throw new HostHealthException(searchUrl);
         }
 
-        var msVer = GeneralUtils.parseVersion(getClient().getVersion());
+        var msVer = GeneralUtils.parseVersion(newClient.getVersion());
         log.info("Using Meilisearch version {}", msVer.getPkgVersion());
 
         return newClient;

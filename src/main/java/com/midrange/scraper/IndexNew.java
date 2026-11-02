@@ -93,7 +93,7 @@ public class IndexNew extends AbstractIndexer {
     private boolean pageNotIndexed(Page page) {
         var lastPage = getHighWaterMarkRepository().getLastMessageProcessed(page.listname());
 
-        return !(page.month() < lastPage.month() || page.messageNumber() <= lastPage.messageNumber());
+        return page.getSequence() > lastPage.getSequence();
     }
 
     private Page processRssEntry(SyndEntry entry) {

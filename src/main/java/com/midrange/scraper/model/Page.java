@@ -20,11 +20,16 @@ import static java.lang.Integer.parseInt;
  */
 public record Page(String url, String subject, String body, String author,
                    LocalDateTime dateTime)
-        implements Comparable<Page> {
+        implements Comparable<Page>, PageSequence {
     private static final Pattern URL_EXP = Pattern.compile("(.+)/(\\d{6})/msg(\\d{5})\\.html");
     private static final int LIST_GROUP = 1;
     private static final int MONTH_GROUP = 2;
     private static final int MSG_NUMBER_GROUP = 3;
+
+    @Override
+    public long getSequence() {
+        return PageSequence.calculateSequence(month(), messageNumber());
+    }
 
     private String group(int group) {
         var matcher = URL_EXP.matcher(url);

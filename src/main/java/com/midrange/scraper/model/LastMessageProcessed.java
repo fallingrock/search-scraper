@@ -12,8 +12,13 @@ package com.midrange.scraper.model;
  * - `messageNumber` (int): The unique identifier for the message within the context
  * of the specified list and month.
  */
-public record LastMessageProcessed(String list, int month, int messageNumber) {
+public record LastMessageProcessed(String list, int month, int messageNumber) implements PageSequence {
     public LastMessageProcessed(String list) {
         this(list, 0, 0);
+    }
+
+    @Override
+    public long getSequence() {
+        return PageSequence.calculateSequence(month, messageNumber);
     }
 }
