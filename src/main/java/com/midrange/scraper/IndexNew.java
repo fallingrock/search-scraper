@@ -1,6 +1,7 @@
 package com.midrange.scraper;
 
 import com.midrange.scraper.config.ScraperConfig;
+import com.midrange.scraper.data.HighWaterMarkRepository;
 import com.midrange.scraper.model.Page;
 import com.midrange.scraper.model.PageSequence;
 import com.rometools.rome.feed.synd.SyndEntry;
@@ -25,12 +26,15 @@ public class IndexNew extends AbstractIndexer {
 
     private final PageParser pageParser = getPageParser();
 
+    private final HighWaterMarkRepository highWaterMarkRepository;
+
     @Getter
     private final String commandName = "new";
 
     public IndexNew(boolean clean, ScraperConfig scraperConfig) {
         super(scraperConfig);
         this.clean = clean;
+        highWaterMarkRepository = getHighWaterMarkRepository();
     }
 
     @Override
@@ -92,9 +96,8 @@ public class IndexNew extends AbstractIndexer {
     }
 
     private boolean pageNotIndexed(PageSequence page) {
-        PageSequence lastPage = getHighWaterMarkRepository().getLastMessageProcessed(page.listname());
-
-        return page.getSequence() > lastPage.getSequence();
+        return highWaterMarkRepository.getLastMessageProcessed(page.listname())
+                                      .greaterThan(page);
     }
 
     private Page processRssEntry(SyndEntry entry) {
