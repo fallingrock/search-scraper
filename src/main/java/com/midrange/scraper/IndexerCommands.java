@@ -36,7 +36,7 @@ public class IndexerCommands {
             boolean test,
             @Option(longName = VERBOSE_OPTION, description = VERBOSE_DESCRIPTION)
             boolean verbose) {
-        runIndexer(verbose, test, new IndexAll(lists, scraperConfig));
+        runIndexer(verbose, test, new IndexAll(scraperConfig, lists));
     }
 
     @Command(name = "new", description = "Scrape only new files based on rss feed")
@@ -47,7 +47,7 @@ public class IndexerCommands {
             boolean test,
             @Option(longName = VERBOSE_OPTION, description = VERBOSE_DESCRIPTION)
             boolean verbose) {
-        runIndexer(verbose, test, new IndexNew(clean, scraperConfig));
+        runIndexer(verbose, test, new IndexNew(scraperConfig, clean));
     }
 
     @Command(name = "show", description = "Show last message processed")

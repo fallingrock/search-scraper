@@ -5,6 +5,8 @@ import com.midrange.scraper.model.LastMessageProcessed;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.stream.Collectors;
+
 @Slf4j
 public class IndexerShow extends AbstractIndexer {
     @Getter
@@ -14,14 +16,20 @@ public class IndexerShow extends AbstractIndexer {
         super(scraperConfig);
     }
 
-    private static void logData(LastMessageProcessed l) {
-        log.info("{}: month {}, message {}", l.listname(), l.month(), l.messageNumber());
+    private static String buildListEntry(LastMessageProcessed l) {
+        return String.format("%-20s: month %d, message %-5d", l.listname(), l.month(), l.messageNumber());
     }
 
     @Override
     public void execute() {
-        getHighWaterMarkRepository().getLastMessagesProcessed()
-                                    .forEach(IndexerShow::logData);
+        var lastMessageProcessed = getHighWaterMarkRepository().getLastMessagesProcessed();
+
+        String data = lastMessageProcessed.stream()
+                                          .map(IndexerShow::buildListEntry)
+                                          .collect(Collectors.joining("\n"));
+
+        log.info("Current high water marks:\n{}", data);
+
     }
 
     @Override

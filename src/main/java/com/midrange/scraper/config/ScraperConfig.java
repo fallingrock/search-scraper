@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.core.env.Environment;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 
@@ -62,6 +63,6 @@ public class ScraperConfig {
     private List<String> validLists;
 
     public boolean isEmbedderEnabled() {
-        return embedderUrl != null && !embedderUrl.isBlank();
+        return StringUtils.hasText(embedderUrl);
     }
 }

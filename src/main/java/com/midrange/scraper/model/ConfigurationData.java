@@ -9,9 +9,20 @@ import org.jspecify.annotations.NonNull;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
-import java.nio.file.*;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.text.MessageFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -21,7 +32,9 @@ import static net.fallingrock.msutil.SynonymUtils.synonymGenerator;
 @Slf4j
 public final class ConfigurationData {
     private static final String DICTIONARY_TXT = "dictionary.txt";
-    public static final String CONFIG_FOLDER = "configData";
+    private static final String CONFIG_FOLDER = "configData";
+    private static final String NON_SEPARATOR_TOKENS_TXT = "nonSeparatorTokens.txt";
+
     @Getter
     private final Map<String, String[]> synonyms = new TreeMap<>();
 
@@ -67,27 +80,17 @@ public final class ConfigurationData {
         synonyms.putAll(releases);
 
         loadDictionary();
+        loadNonSeparatorTokens();
     }
 
     @Getter
     private final String[] disableOnAttributes = {Fields.DATETIME, Fields.LISTNAME, Fields.URL, Fields.ID};
 
     @Getter
-    private String[] dictionary;
+    private String[] dictionary = {};
 
     @Getter
-    final private String[] nonSeparatorTokens = {
-            "%",
-            "/",
-            "$",
-            "#",
-            "+",
-            "*",
-            "&",
-            "(",
-            ")",
-            "-"
-    };
+    private String[] nonSeparatorTokens = {};
 
     @Getter
     private final String[] searchableAttributes = {Fields.BODY, Fields.SUBJECT};
@@ -103,15 +106,27 @@ public final class ConfigurationData {
 
     private static final String STOPWORD_FOLDER = "stopwords";
 
-    private void loadDictionary() {
-        var dictionaryList = new ArrayList<String>();
+    private void loadNonSeparatorTokens() {
+        var nonSeparatorTokenData = loadResourceToList(NON_SEPARATOR_TOKENS_TXT);
+
+        nonSeparatorTokens = nonSeparatorTokenData.toArray(new String[0]);
+    }
+
+    private @NonNull List<String> loadResourceToList(String filename) {
+        var listData = new ArrayList<String>();
 
         try {
-            getTextFromFile(getResourcePath(CONFIG_FOLDER).resolve(DICTIONARY_TXT))
-                    .forEach(dictionaryList::add);
+            getTextFromFile(getResourcePath(CONFIG_FOLDER).resolve(filename))
+                    .forEach(listData::add);
         } catch (URISyntaxException | IOException e) {
-            log.warn("Failed to load dictionary file", e);
+            log.warn("Failed to load {}", filename, e);
         }
+
+        return listData;
+    }
+
+    private void loadDictionary() {
+        var dictionaryList = loadResourceToList(DICTIONARY_TXT);
 
         dictionaryList.addAll(synonyms.keySet());
         dictionary = dictionaryList.toArray(new String[0]);
@@ -131,7 +146,7 @@ public final class ConfigurationData {
             // Stream through the paths to extract file names or process contents
             try (var walk = Files.walk(stopwordPath, 1)) {
                 walk.filter(Files::isRegularFile)
-                    .filter(isTextFile)
+                    .filter(IS_TEXT_FILE)
                     .flatMap(ConfigurationData::getTextFromFile)
                     .filter(IS_NOT_EMPTY)
                     .sorted()
@@ -160,8 +175,8 @@ public final class ConfigurationData {
         return stopwordPath;
     }
 
-    private static final Predicate<Path> isTextFile = path -> path.toString()
-                                                                  .endsWith(".txt");
+    private static final Predicate<Path> IS_TEXT_FILE = path -> path.toString()
+                                                                    .endsWith(".txt");
 
     private static Stream<String> getTextFromFile(@NonNull Path path) {
         try {

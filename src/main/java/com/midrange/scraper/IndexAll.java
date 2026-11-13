@@ -8,6 +8,7 @@ import com.midrange.scraper.model.MeilisearchSettings;
 import com.midrange.scraper.model.Page;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.util.ObjectUtils;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -32,7 +33,7 @@ public class IndexAll extends AbstractIndexer {
     @Getter
     private final String commandName = "all";
 
-    public IndexAll(List<String> includeLists, ScraperConfig scraperConfig) {
+    public IndexAll(ScraperConfig scraperConfig, List<String> includeLists) {
         super(scraperConfig);
         this.includeLists = includeLists;
     }
@@ -109,7 +110,7 @@ public class IndexAll extends AbstractIndexer {
         var dirName = path.getFileName()
                           .toString();
 
-        return (includeLists == null || includeLists.isEmpty() || includeLists.contains(dirName));
+        return ObjectUtils.isEmpty(includeLists) || includeLists.contains(dirName);
     }
 
     private void completeIndexing() {
@@ -158,7 +159,7 @@ public class IndexAll extends AbstractIndexer {
         try (var itemStream = Files.list(dir)) {
             var pages = itemStream
                     .filter(isMessageFile)
-                    .map(f -> getPageParser().parse(f))
+                    .map(getPageParser()::parse)
                     .filter(includePage)
                     .sorted(Comparator.comparing(Page::messageNumber))
                     .toList();

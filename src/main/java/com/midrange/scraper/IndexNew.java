@@ -31,7 +31,7 @@ public class IndexNew extends AbstractIndexer {
     @Getter
     private final String commandName = "new";
 
-    public IndexNew(boolean clean, ScraperConfig scraperConfig) {
+    public IndexNew(ScraperConfig scraperConfig, boolean clean) {
         super(scraperConfig);
         this.clean = clean;
         highWaterMarkRepository = getHighWaterMarkRepository();

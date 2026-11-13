@@ -15,6 +15,9 @@ public class IndexerSettings extends AbstractIndexer {
     @Getter
     private final String commandName = "settings";
 
+    private static final ObjectMapper MAPPER = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT)
+                                                                 .addMixIn(Settings.class, MixIn.class);
+
     public IndexerSettings(ScraperConfig scraperConfig) {
         super(scraperConfig);
     }
@@ -26,14 +29,11 @@ public class IndexerSettings extends AbstractIndexer {
 
         var settings = index.getSettings();
 
-        var mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
-
-        mapper.addMixIn(Settings.class, MixIn.class);
-
-        var writer = mapper.writerWithDefaultPrettyPrinter();
+        var writer = MAPPER.writerWithDefaultPrettyPrinter();
 
         try {
             var prettyJson = writer.writeValueAsString(settings);
+
             log.info("Settings for {}:\n{}", index.getUid(), prettyJson);
         } catch (JsonProcessingException e) {
             throw new IndexingException(e);
@@ -41,7 +41,7 @@ public class IndexerSettings extends AbstractIndexer {
 
     }
 
-    abstract static class MixIn {
+    private abstract static class MixIn {
         @JsonIgnore
         abstract String[] getFilterableAttributes();
     }
