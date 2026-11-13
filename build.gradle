@@ -44,7 +44,7 @@ dependencies {
     implementation 'org.jsoup:jsoup:1.24.1'
     implementation 'com.rometools:rome:2.1.0'
     implementation 'org.json:json:20260814'
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.22.4'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.23.0'
 
     // Progress tracking: embedded H2 behind Spring's JdbcTemplate
     implementation 'org.springframework.boot:spring-boot-starter-jdbc:4.1.2'
