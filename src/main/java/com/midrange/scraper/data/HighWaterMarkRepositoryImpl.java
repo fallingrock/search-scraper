@@ -75,7 +75,7 @@ public class HighWaterMarkRepositoryImpl implements HighWaterMarkRepository {
     public void setLastMessageProcessed(@NonNull Page page) {
         var params = new MapSqlParameterSource()
                 .addValue("listname", page.listname())
-                .addValue("month", page.month())
+                .addValue("month", page.yearMonth())
                 .addValue("message", page.messageNumber());
 
         namedParameterJdbcTemplate.update(UPDATE_LAST_MESSAGE, params);

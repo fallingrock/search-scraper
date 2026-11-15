@@ -262,7 +262,7 @@ abstract class AbstractIndexer implements Indexer {
 
         if (isTestMode()) {
             log.info("Test mode: not adding {} documents from {}/{}", items.size(), lastPage.listname(),
-                     lastPage.month());
+                     lastPage.yearMonth());
             return;
         }
 
@@ -270,7 +270,7 @@ abstract class AbstractIndexer implements Indexer {
 
         getHighWaterMarkRepository().setLastMessageProcessed(lastPage);
 
-        log.info("Added {} documents from {}/{}", items.size(), lastPage.listname(), lastPage.month());
+        log.info("Added {} documents from {}/{}", items.size(), lastPage.listname(), lastPage.yearMonth());
     }
 
     protected boolean isIndexFragmented() {

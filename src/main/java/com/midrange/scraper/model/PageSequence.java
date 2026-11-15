@@ -25,8 +25,8 @@ public interface PageSequence {
      * @param pageSequence page sequence to be compared against
      * @return true if the current page sequence is greater than the other page sequence
      */
-    default boolean greaterThan(@NonNull PageSequence pageSequence) {
-        return this.getSequence() > pageSequence.getSequence();
+    default boolean lessThan(@NonNull PageSequence pageSequence) {
+        return this.getSequence() < pageSequence.getSequence();
     }
 
     /**

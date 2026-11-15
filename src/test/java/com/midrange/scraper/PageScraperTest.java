@@ -39,7 +39,7 @@ class PageScraperTest {
         var page = pageHolder.get();
 
         assertEquals("midrange-l", page.listname());
-        assertEquals(202601, page.month());
+        assertEquals(202601, page.yearMonth());
         assertEquals(pathName, page.url());
         assertEquals("midrange-l_202601_00001", page.key());
 
@@ -61,7 +61,7 @@ class PageScraperTest {
                      var page = pageHolder.get();
 
                      assertEquals("midrange-l", page.listname());
-                     assertEquals(202601, page.month());
+                     assertEquals(202601, page.yearMonth());
                  });
         } catch (IOException e) {
             throw new RuntimeException(e);
