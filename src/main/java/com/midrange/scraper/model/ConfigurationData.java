@@ -117,6 +117,7 @@ public final class ConfigurationData {
 
         try {
             getTextFromFile(getResourcePath(CONFIG_FOLDER).resolve(filename))
+                    .distinct()
                     .forEach(listData::add);
         } catch (URISyntaxException | IOException e) {
             log.warn("Failed to load {}", filename, e);
