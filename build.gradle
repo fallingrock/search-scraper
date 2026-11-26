@@ -60,7 +60,7 @@ dependencies {
 
     // Logging: SLF4J API + Logback implementation
     implementation 'org.slf4j:slf4j-api:2.0.20'
-    implementation 'ch.qos.logback:logback-classic:1.6.7'
+    implementation 'ch.qos.logback:logback-classic:1.6.8'
 
     compileOnly "org.projectlombok:lombok:$lombokVersion"
     annotationProcessor "org.projectlombok:lombok:$lombokVersion"
