@@ -143,7 +143,11 @@ abstract class AbstractIndexer implements Indexer {
                      .allMatch(Character::isDigit) &&
                     Files.exists(monthPath.resolve(MONTH_SENTINEL_FILE));
 
-    private static final String EXCLUDE_SUBJECT_EXPR = ".*(?:\\*{3,}\\s*ADMIN:|privacy statement|list guidelines).*";
+    private static final String EXCLUDE_SUBJECT_EXPR = ".*" + Utility.buildMultipleRegex(
+            "\\*{3,}\\s*ADMIN:",
+            "privacy statement",
+            "list guidelines")
+            + ".*";
 
     private static final Pattern EXCLUDE_SUBJECT_PATTERN = Pattern.compile(EXCLUDE_SUBJECT_EXPR,
                                                                            Pattern.CASE_INSENSITIVE);

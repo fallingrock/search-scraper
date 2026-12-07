@@ -92,6 +92,10 @@ public record Page(String url, String subject, String body, String author,
                                .put(Fields.BODY, body());
     }
 
+    public boolean bodyNotEmpty() {
+        return !body().isBlank();
+    }
+
     private static final Comparator<Page> PAGE_COMPARATOR = Comparator.comparing(Page::listname)
                                                                       .thenComparing(Page::yearMonth)
                                                                       .thenComparing(Page::messageNumber);

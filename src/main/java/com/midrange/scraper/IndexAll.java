@@ -161,6 +161,7 @@ public class IndexAll extends AbstractIndexer {
                     .filter(isMessageFile)
                     .map(getPageParser()::parse)
                     .filter(includePage)
+                    .filter(Page::bodyNotEmpty)
                     .sorted(Comparator.comparing(Page::messageNumber))
                     .toList();
 

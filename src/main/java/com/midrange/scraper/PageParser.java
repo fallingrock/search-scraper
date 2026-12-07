@@ -18,13 +18,13 @@ import java.util.Map;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @RequiredArgsConstructor
 public class PageParser {
 
     private final Path basePath;
-    private static final Pattern HEADERS_PATTERN = Pattern.compile("from|date",
+
+    private static final Pattern HEADERS_PATTERN = Pattern.compile(Utility.buildMultipleRegex("from", "date"),
                                                                    Pattern.CASE_INSENSITIVE);
 
     private static String[] splitListItem(String h) {
@@ -68,10 +68,18 @@ public class PageParser {
                        .text();
     }
 
-    private static final String TEXT_REMOVE = Stream.of("\\s\\s", "\\n")
-                                                    .collect(Collectors.joining("|", "(", ")"));
+    private static final String TEXT_REMOVE = Utility.buildMultipleRegex(
+            "\\s\\s", // double space
+            "\\n", // new line
+            "(at|on) (a )? message dated .* (wrote|write):", // quote header
+            "(?:>\\s+){2,}", // more than three quote // indents
+            "(\\+\\-{3})\\s\\|.+\\1",// old style footer
+            "@\\S+\\.\\w{2,}\\s", // email address
+            "\\s_{2,}\\s", // multiple underscores
+            "\\+(\\s\\|){3,5}\\s\\+"); // stripped footer remenants
 
-    private static final Pattern TEXT_REMOVE_PATTERN = Pattern.compile(TEXT_REMOVE);
+    private static final Pattern TEXT_REMOVE_PATTERN = Pattern.compile(TEXT_REMOVE,
+                                                                       Pattern.CASE_INSENSITIVE | Pattern.MULTILINE | Pattern.DOTALL);
 
     private static final List<String> HTML_TAGS_TO_REMOVE = List.of("a", "blockquote", "br", "i");
 
@@ -122,7 +130,7 @@ public class PageParser {
             HEADERS_PATTERN.matcher(h[0])
                            .matches();
 
-    private static final Pattern AUTHOR_EXP = Pattern.compile("<.*>|\"");
+    private static final Pattern AUTHOR_EXP = Pattern.compile(Utility.buildMultipleRegex("<.*>", "\""));
 
     private static String sanitizeAuthor(String originalAuthor) {
         // first try to get the author name by removing an email address in lt/gt.

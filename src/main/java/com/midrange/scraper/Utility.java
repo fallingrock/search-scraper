@@ -1,14 +1,15 @@
 package com.midrange.scraper;
 
-import lombok.extern.slf4j.Slf4j;
-
 import java.net.URL;
 import java.text.MessageFormat;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
-@Slf4j
 public final class Utility {
     private Utility() {
         // nothing
@@ -22,5 +23,19 @@ public final class Utility {
 
     public static URL getResourceUrl(String resourceName) {
         return Objects.requireNonNull(IndexerCli.class.getClassLoader().getResource(resourceName));
+    }
+
+    public static String buildMultipleRegex(String first, String second, String... thirdAndMore) {
+        List<String> regexes = new ArrayList<>(thirdAndMore.length + 2);
+        regexes.add(first);
+        regexes.add(second);
+
+        if (thirdAndMore.length > 0) {
+            regexes.addAll(Arrays.asList(thirdAndMore));
+        }
+
+        return regexes.stream()
+                      .collect(Collectors.joining("|", "(", ")"));
+
     }
 }
