@@ -11,7 +11,6 @@ import java.time.format.DateTimeFormatter
 group = 'com.midrange.scraper'
 version = '1.0-SNAPSHOT'
 
-def lombokVersion = '1.18.48'
 def mainClass = 'com.midrange.scraper.IndexerCli'
 def fatJarName = 'midrange-scraper.jar'
 
@@ -60,10 +59,10 @@ dependencies {
     implementation 'org.slf4j:slf4j-api:2.0.20'
     implementation 'ch.qos.logback:logback-classic:1.6.8'
 
-    compileOnly "org.projectlombok:lombok:$lombokVersion"
-    annotationProcessor "org.projectlombok:lombok:$lombokVersion"
-    testCompileOnly "org.projectlombok:lombok:$lombokVersion"
-    testAnnotationProcessor "org.projectlombok:lombok:$lombokVersion"
+    compileOnly "org.projectlombok:lombok:1.18.48"
+    annotationProcessor "org.projectlombok:lombok:1.18.48"
+    testCompileOnly "org.projectlombok:lombok:1.18.48"
+    testAnnotationProcessor "org.projectlombok:lombok:1.18.48"
 
     testImplementation platform('org.junit:junit-bom:6.1.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
