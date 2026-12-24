@@ -36,7 +36,7 @@ repositories {
 
 dependencies {
     // Meilisearch client
-    implementation 'com.meilisearch.sdk:meilisearch-java:0.22.1'
+    implementation 'com.meilisearch.sdk:meilisearch-java:0.22.2'
     implementation(project(":meilisearch-util"))
 
     // Parsing: archive HTML, RSS feeds, JSON
